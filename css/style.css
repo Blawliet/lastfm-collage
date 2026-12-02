@@ -239,3 +239,5 @@ code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-
   font-weight: 700; font-size: max(14px, 8cqw); line-height: 1; cursor: pointer;
 }
 .zoom-ctl [data-z]:hover { background: var(--accent); color: var(--accent-ink); }
+a.ghost { color: var(--text); text-decoration: none; font-size: 14px; }
+.url-form { flex-basis: 100%; }

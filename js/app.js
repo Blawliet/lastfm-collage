@@ -473,6 +473,8 @@ async function openPicker(it) {
   $('#picker-kind').textContent = `${KIND_SINGULAR[it.kind]} · #${it.position} · ${it.plays.toLocaleString('pt-BR')} scrobbles`;
   $('#picker-title').textContent = it.artist ? `${it.name} · ${it.artist}` : it.name;
   $('#custom-url').value = '';
+  const artistForGallery = it.artist || it.name;
+  $('#picker-gallery').href = `https://www.last.fm/music/${encodeURIComponent(artistForGallery).replace(/%20/g, '+')}/+images`;
   const body = $('#picker-body');
   body.innerHTML = '<p class="loading-text">Procurando imagens…</p>';
   picker.showModal();
@@ -494,7 +496,7 @@ async function openPicker(it) {
     if (mode() === 'import' && !galleryRaw) {
       galleryNote = '<p class="hint">Importe de novo com o favorito atualizado para ver a galeria do Last.fm deste artista.</p>';
     } else if (mode() === 'import' && !galleryRaw.length) {
-      galleryNote = `<p class="hint">A galeria do Last.fm veio vazia. Diagnóstico para enviar ao suporte: <code>${escapeHTML(JSON.stringify(dataset.gdiag || {}))}</code></p>`;
+      galleryNote = `<p class="hint">A galeria do Last.fm veio vazia. Use o botão "Ver galeria no Last.fm" e cole o link de uma foto abaixo. Diagnóstico: <code>${escapeHTML(JSON.stringify(dataset.gdiag || {}))}</code></p>`;
     }
     if (current !== it) return;
 
@@ -534,7 +536,10 @@ picker.addEventListener('close', () => { current = null; });
 
 $('#url-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const url = $('#custom-url').value.trim();
+  let url = $('#custom-url').value.trim();
+  // Página de foto da galeria do Last.fm: .../music/Artista/+images/<código>
+  const page = url.match(/last\.fm\/.*\/\+images\/([0-9a-f]{32})/i);
+  if (page) url = `https://lastfm.freetls.fastly.net/i/u/${page[1]}.jpg`;
   if (/^https?:\/\//.test(url)) choose(url);
 });
 $('#custom-file').addEventListener('change', (e) => {
