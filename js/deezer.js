@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // A API do Deezer não envia cabeçalhos CORS, então usamos JSONP (output=jsonp).
 // Uma fila simples respeita o limite de ~50 requisições a cada 5 segundos.
 
@@ -15,7 +17,7 @@ function jsonp(path, params) {
     const cb = `__dz_${Date.now()}_${++seq}`;
     const qs = new URLSearchParams({ ...params, output: 'jsonp', callback: cb });
     const script = document.createElement('script');
-    const timer = setTimeout(() => done(new Error('Deezer demorou para responder.')), 12000);
+    const timer = setTimeout(() => done(new Error(t('dz.timeout'))), 12000);
     function done(err, data) {
       clearTimeout(timer);
       window[cb] = () => {};
@@ -23,10 +25,10 @@ function jsonp(path, params) {
       err ? reject(err) : resolve(data);
     }
     window[cb] = (data) => {
-      if (data?.error) done(new Error(data.error.message || 'Erro no Deezer'));
+      if (data?.error) done(new Error(data.error.message || t('dz.generic')));
       else done(null, data);
     };
-    script.onerror = () => done(new Error('Falha ao acessar o Deezer.'));
+    script.onerror = () => done(new Error(t('dz.net')));
     script.src = `${BASE}${path}?${qs}`;
     document.head.appendChild(script);
   });

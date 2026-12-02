@@ -3,9 +3,84 @@
 // Não usa a API, então não precisa de chave nem de Last.fm Pro.
 
 export function scraper(SITE) {
+  // Traduções próprias: este código roda no last.fm, longe do resto do site.
+  const L = {
+    pt: {
+      notLastfm: 'Abra o site last.fm e clique no favorito de novo.',
+      askUser: 'Seu usuário do Last.fm:',
+      askPeriod: 'Qual período? (usuário: {user})',
+      pause: 'O Last.fm pediu uma pausa ({code}). Tentando de novo…',
+      notFound: 'Usuário não encontrado: {user}',
+      refused: 'O Last.fm recusou a leitura (código {code}) em {path}. Confira se você está logado no last.fm (fora da aba anônima) e tente de novo.',
+      reading: 'Lendo seus {kind} ({period})…',
+      galleries: 'Buscando galerias de fotos… {done} de {total}',
+      none: 'Não encontrei nenhum scrobble nesse período. Se você tem scrobbles nele, o Last.fm pode ter mudado o layout: avise quem fez o site.',
+      done: 'Pronto! Abrindo o Scrobble Grid…',
+      error: 'Erro: {msg}',
+      offline: 'sem conexão',
+      albums: 'álbuns', artists: 'artistas', tracks: 'músicas',
+      thisyear: 'Este ano ({y})', lastyear: 'Ano passado ({y})', '7d': 'Últimos 7 dias', '30d': 'Últimos 30 dias',
+      '90d': 'Últimos 90 dias', '180d': 'Últimos 180 dias', '365d': 'Últimos 365 dias', all: 'Desde sempre',
+    },
+    en: {
+      notLastfm: 'Open last.fm and click the bookmark again.',
+      askUser: 'Your Last.fm username:',
+      askPeriod: 'Which period? (user: {user})',
+      pause: 'Last.fm asked for a pause ({code}). Trying again…',
+      notFound: 'User not found: {user}',
+      refused: 'Last.fm refused the request (code {code}) at {path}. Make sure you are signed in to last.fm (not in a private tab) and try again.',
+      reading: 'Reading your {kind} ({period})…',
+      galleries: 'Fetching photo galleries… {done} of {total}',
+      none: 'No scrobbles found in this period. If you do have scrobbles in it, Last.fm may have changed its layout: let the site author know.',
+      done: 'Done! Opening Scrobble Grid…',
+      error: 'Error: {msg}',
+      offline: 'offline',
+      albums: 'albums', artists: 'artists', tracks: 'tracks',
+      thisyear: 'This year ({y})', lastyear: 'Last year ({y})', '7d': 'Last 7 days', '30d': 'Last 30 days',
+      '90d': 'Last 90 days', '180d': 'Last 180 days', '365d': 'Last 365 days', all: 'All time',
+    },
+    es: {
+      notLastfm: 'Abre last.fm y haz clic en el marcador de nuevo.',
+      askUser: 'Tu usuario de Last.fm:',
+      askPeriod: '¿Qué periodo? (usuario: {user})',
+      pause: 'Last.fm pidió una pausa ({code}). Intentando de nuevo…',
+      notFound: 'Usuario no encontrado: {user}',
+      refused: 'Last.fm rechazó la lectura (código {code}) en {path}. Comprueba que tienes la sesión iniciada en last.fm (fuera de incógnito) e inténtalo de nuevo.',
+      reading: 'Leyendo tus {kind} ({period})…',
+      galleries: 'Buscando galerías de fotos… {done} de {total}',
+      none: 'No se encontraron scrobbles en este periodo. Si tienes scrobbles en él, puede que Last.fm haya cambiado su diseño: avisa a quien hizo el sitio.',
+      done: '¡Listo! Abriendo Scrobble Grid…',
+      error: 'Error: {msg}',
+      offline: 'sin conexión',
+      albums: 'álbumes', artists: 'artistas', tracks: 'canciones',
+      thisyear: 'Este año ({y})', lastyear: 'Año pasado ({y})', '7d': 'Últimos 7 días', '30d': 'Últimos 30 días',
+      '90d': 'Últimos 90 días', '180d': 'Últimos 180 días', '365d': 'Últimos 365 días', all: 'Desde siempre',
+    },
+    ru: {
+      notLastfm: 'Откройте last.fm и снова нажмите на закладку.',
+      askUser: 'Ваше имя пользователя Last.fm:',
+      askPeriod: 'Какой период? (пользователь: {user})',
+      pause: 'Last.fm попросил паузу ({code}). Пробуем снова…',
+      notFound: 'Пользователь не найден: {user}',
+      refused: 'Last.fm отклонил запрос (код {code}) по адресу {path}. Убедитесь, что вы вошли в аккаунт last.fm (не в режиме инкогнито), и попробуйте снова.',
+      reading: 'Читаем: {kind} ({period})…',
+      galleries: 'Загружаем галереи фото… {done} из {total}',
+      none: 'За этот период прослушиваний не найдено. Если они есть, возможно, Last.fm изменил вёрстку: сообщите автору сайта.',
+      done: 'Готово! Открываем Scrobble Grid…',
+      error: 'Ошибка: {msg}',
+      offline: 'нет соединения',
+      albums: 'альбомы', artists: 'исполнители', tracks: 'треки',
+      thisyear: 'Этот год ({y})', lastyear: 'Прошлый год ({y})', '7d': 'Последние 7 дней', '30d': 'Последние 30 дней',
+      '90d': 'Последние 90 дней', '180d': 'Последние 180 дней', '365d': 'Последние 365 дней', all: 'За всё время',
+    },
+  };
+  const code = (document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
+  const D = L[code] || L.en;
+  const tr = (k, v = {}) => D[k].replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m));
+
   const run = async () => {
     if (!/(^|\.)last\.fm$/.test(location.hostname)) {
-      alert('Abra o site last.fm e clique no favorito de novo.');
+      alert(tr('notLastfm'));
       location.href = 'https://www.last.fm/';
       return;
     }
@@ -21,22 +96,23 @@ export function scraper(SITE) {
     let saved = '';
     try { saved = localStorage.getItem('scrobble-grid-user') || ''; } catch { /* sem armazenamento */ }
     let user = fromPath ? decodeURIComponent(fromPath) : '';
-    if (!user) user = (prompt('Seu usuário do Last.fm:', saved) || '').trim();
+    if (!user) user = (prompt(tr('askUser'), saved) || '').trim();
     if (!user) { box.remove(); return; }
     try { localStorage.setItem('scrobble-grid-user', user); } catch { /* sem armazenamento */ }
 
     const y = new Date().getFullYear();
+    // [código, ano, consultas]: o código vai junto nos dados para o site traduzir o rótulo.
     const periods = [
-      [`Este ano (${y})`, [`from=${y}-01-01&to=${y}-12-31`, `from=${y}-01-01&rangetype=year`]],
-      [`Ano passado (${y - 1})`, [`from=${y - 1}-01-01&to=${y - 1}-12-31`, `from=${y - 1}-01-01&rangetype=year`]],
-      ['Últimos 7 dias', ['date_preset=LAST_7_DAYS']],
-      ['Últimos 30 dias', ['date_preset=LAST_30_DAYS']],
-      ['Últimos 90 dias', ['date_preset=LAST_90_DAYS']],
-      ['Últimos 180 dias', ['date_preset=LAST_180_DAYS']],
-      ['Últimos 365 dias', ['date_preset=LAST_365_DAYS']],
-      ['Desde sempre', ['date_preset=ALL']],
-    ];
-    const choice = prompt(`Qual período? (usuário: ${user})\n\n${periods.map((p, i) => `${i + 1}. ${p[0]}`).join('\n')}`, '1');
+      ['thisyear', y, [`from=${y}-01-01&to=${y}-12-31`, `from=${y}-01-01&rangetype=year`]],
+      ['lastyear', y - 1, [`from=${y - 1}-01-01&to=${y - 1}-12-31`, `from=${y - 1}-01-01&rangetype=year`]],
+      ['7d', 0, ['date_preset=LAST_7_DAYS']],
+      ['30d', 0, ['date_preset=LAST_30_DAYS']],
+      ['90d', 0, ['date_preset=LAST_90_DAYS']],
+      ['180d', 0, ['date_preset=LAST_180_DAYS']],
+      ['365d', 0, ['date_preset=LAST_365_DAYS']],
+      ['all', 0, ['date_preset=ALL']],
+    ].map(([c, py, q]) => [tr(c, { y: py }), q, c, py]);
+    const choice = prompt(`${tr('askPeriod', { user })}\n\n${periods.map((p, i) => `${i + 1}. ${p[0]}`).join('\n')}`, '1');
     const period = periods[Number(choice) - 1];
     if (!period) { box.remove(); return; }
 
@@ -71,10 +147,10 @@ export function scraper(SITE) {
         try {
           res = await fetch(path, { credentials: 'include', cache: 'no-store' });
         } catch {
-          res = { ok: false, status: 'sem conexão' };
+          res = { ok: false, status: tr('offline') };
         }
         if (res.ok || res.status === 404 || attempt === tries - 1) return res;
-        say(`O Last.fm pediu uma pausa (${res.status}). Tentando de novo…`);
+        say(tr('pause', { code: res.status }));
         await wait(2500 * (attempt + 1));
       }
       return res;
@@ -83,17 +159,16 @@ export function scraper(SITE) {
     const page = async (kind, query, n) => {
       const path = `${prefix}/user/${encodeURIComponent(user)}/library/${kind}?${query}&page=${n}`;
       const res = await get(path);
-      if (res.status === 404) throw new Error(`Usuário não encontrado: ${user}`);
-      if (!res.ok) throw new Error(`O Last.fm recusou a leitura (código ${res.status}) em ${path}. Confira se você está logado no last.fm (fora da aba anônima) e tente de novo.`);
+      if (res.status === 404) throw new Error(tr('notFound', { user }));
+      if (!res.ok) throw new Error(tr('refused', { code: res.status, path }));
       return parse(await res.text(), kind);
     };
 
     try {
-      const labels = { albums: 'álbuns', artists: 'artistas', tracks: 'músicas' };
       let query = period[1][0];
-      const data = { v: 1, user, label: period[0], at: new Date().toISOString() };
+      const data = { v: 1, user, label: period[0], period: { c: period[2], y: period[3] }, at: new Date().toISOString() };
       for (const kind of ['albums', 'artists', 'tracks']) {
-        say(`Lendo seus ${labels[kind]} (${period[0]})…`);
+        say(tr('reading', { kind: tr(kind), period: period[0] }));
         let list = await page(kind, query, 1);
         if (!list.length && kind === 'albums') {
           for (const alt of period[1].slice(1)) {
@@ -150,20 +225,20 @@ export function scraper(SITE) {
         while (queue.length) {
           const [key, href] = queue.shift();
           try { data.galleries[key] = await gallery(href); } catch { /* segue */ }
-          say(`Buscando galerias de fotos… ${++done} de ${targets.size}`);
+          say(tr('galleries', { done: ++done, total: targets.size }));
         }
       };
       await worker();
 
       if (!data.albums.length && !data.artists.length) {
-        say('Não encontrei nenhum scrobble nesse período. Se você tem scrobbles nele, o Last.fm pode ter mudado o layout: avise quem fez o site.');
+        say(tr('none'));
         setTimeout(() => box.remove(), 9000);
         return;
       }
-      say('Pronto! Abrindo o Scrobble Grid…');
+      say(tr('done'));
       location.href = `${SITE}#import=${encodeURIComponent(JSON.stringify(data))}`;
     } catch (err) {
-      say(`Erro: ${err.message}`);
+      say(tr('error', { msg: err.message }));
       setTimeout(() => box.remove(), 20000);
     }
   };

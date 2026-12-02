@@ -13,16 +13,23 @@
 <body>
   <header class="topbar">
     <h1 class="brand">Scrobble <em>Grid</em></h1>
-    <button class="ghost" id="open-settings" type="button" aria-label="Configurações">
+    <div class="top-actions">
+    <label class="lang-picker">
+      <span class="sr-only" data-i18n="lang.label">Idioma</span>
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.93 6h-2.95a15.6 15.6 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8ZM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96ZM4.26 14a8.2 8.2 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26Zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.99 7.99 0 0 1 5.07 16Zm2.95-8H5.07a7.99 7.99 0 0 1 4.33-3.56A15.6 15.6 0 0 0 8.02 8ZM12 19.96A14.1 14.1 0 0 1 10.09 16h3.82A14.1 14.1 0 0 1 12 19.96ZM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4Zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56ZM16.36 14a16.5 16.5 0 0 0 0-4h3.38a8.2 8.2 0 0 1 0 4h-3.38Z"/></svg>
+      <select id="lang"></select>
+    </label>
+    <button class="ghost" id="open-settings" type="button" data-i18n-attr="aria-label:settings.aria">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm7.43-2.53c.04-.32.07-.64.07-.97s-.03-.66-.07-1l2.11-1.63a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.49 1a7.3 7.3 0 0 0-1.69-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.69.98l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.49.49 0 0 0 .12.64L4.57 11c-.04.34-.07.67-.07 1s.03.65.07.97l-2.11 1.66a.49.49 0 0 0-.12.64l2 3.46c.12.22.39.3.6.22l2.49-1.01c.52.4 1.08.73 1.69.98l.38 2.65c.04.24.25.42.49.42h4c.24 0 .45-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.69-.98l2.49 1.01c.22.08.48 0 .6-.22l2-3.46a.49.49 0 0 0-.12-.64l-2.11-1.66Z"/></svg>
-      <span id="user-label">Configurar</span>
+      <span id="user-label">Modo API</span>
     </button>
+    </div>
   </header>
 
   <div class="layout">
-    <aside class="panel" aria-label="Opções da collage">
+    <aside class="panel" data-i18n-attr="aria-label:panel.aria">
       <section>
-        <h2>Seus dados</h2>
+        <h2 data-i18n="data.title">Seus dados</h2>
         <div class="source-card">
           <p id="source-info">Nenhum dado importado ainda.</p>
           <button type="button" class="secondary" id="open-import">Importar do Last.fm</button>
@@ -30,136 +37,136 @@
       </section>
 
       <section>
-        <h2>O que mostrar</h2>
+        <h2 data-i18n="show.title">O que mostrar</h2>
         <div class="segmented" role="radiogroup" id="kind">
-          <button type="button" role="radio" data-value="albums">Álbuns</button>
-          <button type="button" role="radio" data-value="artists">Artistas</button>
-          <button type="button" role="radio" data-value="tracks">Músicas</button>
+          <button type="button" role="radio" data-value="albums" data-i18n="kindBtn.albums">Álbuns</button>
+          <button type="button" role="radio" data-value="artists" data-i18n="kindBtn.artists">Artistas</button>
+          <button type="button" role="radio" data-value="tracks" data-i18n="kindBtn.tracks">Músicas</button>
         </div>
       </section>
 
       <section id="period-section" hidden>
-        <h2>Período</h2>
+        <h2 data-i18n="period.title">Período</h2>
         <div class="chips" role="radiogroup" id="period">
-          <button type="button" role="radio" data-value="7day">7 dias</button>
-          <button type="button" role="radio" data-value="1month">1 mês</button>
-          <button type="button" role="radio" data-value="3month">3 meses</button>
-          <button type="button" role="radio" data-value="6month">6 meses</button>
-          <button type="button" role="radio" data-value="12month">1 ano</button>
-          <button type="button" role="radio" data-value="overall">Sempre</button>
+          <button type="button" role="radio" data-value="7day" data-i18n="p.7day">7 dias</button>
+          <button type="button" role="radio" data-value="1month" data-i18n="p.1month">1 mês</button>
+          <button type="button" role="radio" data-value="3month" data-i18n="p.3month">3 meses</button>
+          <button type="button" role="radio" data-value="6month" data-i18n="p.6month">6 meses</button>
+          <button type="button" role="radio" data-value="12month" data-i18n="p.12month">1 ano</button>
+          <button type="button" role="radio" data-value="overall" data-i18n="p.overall">Sempre</button>
         </div>
       </section>
 
       <section>
-        <h2>Grid <output id="grid-label" class="value">5 × 5</output></h2>
-        <input type="range" id="grid" min="3" max="10" step="1" value="5" aria-label="Tamanho do grid">
+        <h2><span data-i18n="grid.title">Grid</span> <output id="grid-label" class="value">5 × 5</output></h2>
+        <input type="range" id="grid" min="3" max="10" step="1" value="5" data-i18n-attr="aria-label:grid.aria">
         <div class="ticks" aria-hidden="true"><span>3</span><span>5</span><span>10</span></div>
       </section>
 
       <section>
-        <h2>Textos na imagem</h2>
-        <label class="toggle"><input type="checkbox" id="show-name"><span>Nome</span></label>
-        <label class="toggle" id="artist-toggle"><input type="checkbox" id="show-artist"><span>Artista</span></label>
-        <label class="toggle"><input type="checkbox" id="show-plays"><span>Scrobbles</span></label>
-        <label class="toggle"><input type="checkbox" id="show-rank"><span>Posição no ranking</span></label>
+        <h2 data-i18n="texts.title">Textos na imagem</h2>
+        <label class="toggle"><input type="checkbox" id="show-name"><span data-i18n="tog.name">Nome</span></label>
+        <label class="toggle" id="artist-toggle"><input type="checkbox" id="show-artist"><span data-i18n="tog.artist">Artista</span></label>
+        <label class="toggle"><input type="checkbox" id="show-plays"><span data-i18n="tog.plays">Scrobbles</span></label>
+        <label class="toggle"><input type="checkbox" id="show-rank"><span data-i18n="tog.rank">Posição no ranking</span></label>
       </section>
 
       <section>
-        <h2>Formato</h2>
+        <h2 data-i18n="format.title">Formato</h2>
         <div class="segmented two" role="radiogroup" id="format">
-          <button type="button" role="radio" data-value="square">Quadrado</button>
-          <button type="button" role="radio" data-value="story">Story 9:16</button>
+          <button type="button" role="radio" data-value="square" data-i18n="format.square">Quadrado</button>
+          <button type="button" role="radio" data-value="story" data-i18n="format.story">Story 9:16</button>
         </div>
         <label class="field story-only">
-          <span>Título do Story</span>
+          <span data-i18n="story.label">Título do Story</span>
           <input id="story-title" maxlength="40" placeholder="Meu 2026">
         </label>
-        <p class="hint story-only">1080 × 1920 px nas cores do Last.fm. Para as capas brilharem mais, desligue Artista e Scrobbles.</p>
+        <p class="hint story-only" data-i18n="story.hint">1080 × 1920 px nas cores do Last.fm. Para as capas brilharem mais, desligue Artista e Scrobbles.</p>
       </section>
 
       <section class="square-only">
-        <h2>Tamanho do PNG</h2>
+        <h2 data-i18n="size.title">Tamanho do PNG</h2>
         <select id="tile-size">
-          <option value="300">300 px por capa</option>
-          <option value="500">500 px por capa</option>
-          <option value="700">700 px por capa</option>
+          <option value="300" data-px="300"></option>
+          <option value="500" data-px="500"></option>
+          <option value="700" data-px="700"></option>
         </select>
         <p class="hint" id="size-hint"></p>
       </section>
 
       <div class="actions">
-        <button type="button" class="secondary" id="adjust" aria-pressed="false">Ajustar enquadramento</button>
-        <button type="button" class="primary" id="download" disabled>Gerar imagem</button>
-        <button type="button" class="secondary" id="share-link" disabled>Link para o celular</button>
-        <button type="button" class="secondary" id="fetch" hidden>Buscar pela API</button>
+        <button type="button" class="secondary" id="adjust" aria-pressed="false" data-i18n="btn.adjust">Ajustar enquadramento</button>
+        <button type="button" class="primary" id="download" disabled data-i18n="btn.generate">Gerar imagem</button>
+        <button type="button" class="secondary" id="share-link" disabled data-i18n="btn.phoneLink">Link para o celular</button>
+        <button type="button" class="secondary" id="fetch" hidden data-i18n="btn.fetchApi">Buscar pela API</button>
       </div>
     </aside>
 
     <main class="stage">
-      <p class="status" id="status" role="status" aria-live="polite">Clique em <strong>Importar do Last.fm</strong> para começar.</p>
+      <p class="status" id="status" role="status" aria-live="polite" data-i18n-html="status.start">Clique em <strong>Importar do Last.fm</strong> para começar.</p>
       <div class="grid" id="collage" style="--n:5"></div>
-      <p class="tip" id="tip" hidden>Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.</p>
+      <p class="tip" id="tip" hidden data-i18n="tip.normal">Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.</p>
     </main>
   </div>
 
   <dialog id="settings">
     <form method="dialog" class="sheet" id="settings-form">
-      <h2>Modo API (opcional)</h2>
-      <p class="hint">Desde dezembro de 2026 a API do Last.fm só funciona com assinatura Pro. Sem ela, use <strong>Importar do Last.fm</strong>, que não precisa de nada disso. Deixe os campos vazios para desligar o modo API.</p>
+      <h2 data-i18n="api.title">Modo API (opcional)</h2>
+      <p class="hint" data-i18n-html="api.hint">Desde dezembro de 2026 a API do Last.fm só funciona com assinatura Pro. Sem ela, use <strong>Importar do Last.fm</strong>, que não precisa de nada disso. Deixe os campos vazios para desligar o modo API.</p>
       <label class="field">
-        <span>Usuário do Last.fm</span>
-        <input id="cfg-user" name="user" autocomplete="username" placeholder="seu_usuario">
+        <span data-i18n="api.user">Usuário do Last.fm</span>
+        <input id="cfg-user" name="user" autocomplete="username" data-i18n-attr="placeholder:api.userPh">
       </label>
       <label class="field">
-        <span>API key (Pro)</span>
-        <input id="cfg-key" name="key" placeholder="32 caracteres" spellcheck="false">
+        <span data-i18n="api.key">API key (Pro)</span>
+        <input id="cfg-key" name="key" data-i18n-attr="placeholder:api.keyPh" spellcheck="false">
       </label>
       <div class="actions row">
-        <button value="cancel" class="secondary" formnovalidate>Cancelar</button>
-        <button value="save" class="primary">Salvar</button>
+        <button value="cancel" class="secondary" formnovalidate data-i18n="btn.cancel">Cancelar</button>
+        <button value="save" class="primary" data-i18n="btn.save">Salvar</button>
       </div>
     </form>
   </dialog>
 
   <dialog id="import">
     <div class="sheet">
-      <h2>Importar do Last.fm</h2>
-      <p class="hint">Lê as páginas públicas da sua biblioteca, do mesmo jeito que você veria no site. Sem API key e sem Pro.</p>
+      <h2 data-i18n="import.title">Importar do Last.fm</h2>
+      <p class="hint" data-i18n="import.lead">Lê as páginas públicas da sua biblioteca, do mesmo jeito que você veria no site. Sem API key e sem Pro.</p>
       <ol class="steps">
-        <li>Arraste este botão para a sua barra de favoritos:
+        <li><span data-i18n="import.drag">Arraste este botão para a sua barra de favoritos:</span>
           <a id="bookmarklet" class="bookmarklet" href="#">Scrobble Grid ↗</a>
-          <span class="hint">Não aparece a barra? Ctrl+Shift+B (Cmd+Shift+B no Mac).</span>
+          <span class="hint" data-i18n="import.noBar">Não aparece a barra? Ctrl+Shift+B (Cmd+Shift+B no Mac).</span>
         </li>
-        <li>Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong>, de preferência no seu perfil, e clique no favorito.</li>
-        <li>Escolha o período, por exemplo <strong>Este ano</strong>. Em alguns segundos você volta para cá com tudo carregado.</li>
+        <li data-i18n-html="import.step2">Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong>, de preferência no seu perfil, e clique no favorito.</li>
+        <li data-i18n-html="import.step3">Escolha o período, por exemplo <strong>Este ano</strong>. Em alguns segundos você volta para cá com tudo carregado.</li>
       </ol>
       <details class="alt" id="mobile-steps">
-        <summary>No Android (Chrome)</summary>
+        <summary data-i18n="android.summary">No Android (Chrome)</summary>
         <ol class="steps small">
-          <li><button type="button" class="secondary copy-bookmark">Copiar favorito</button></li>
-          <li>Toque em ⋮ › ☆ para salvar qualquer página nos favoritos. Depois toque em <strong>Editar</strong>.</li>
-          <li>Em <strong>Nome</strong>, escreva <code>scrobblegrid</code>. Em <strong>URL</strong>, apague tudo e cole o que você copiou. Salve.</li>
-          <li>Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong> (fora da aba anônima), toque na barra de endereço, digite <code>scrobblegrid</code> e toque na sugestão com a estrela ☆.</li>
+          <li><button type="button" class="secondary copy-bookmark" data-i18n="btn.copyBookmark">Copiar favorito</button></li>
+          <li data-i18n-html="android.s2">Toque em ⋮ › ☆ para salvar qualquer página nos favoritos. Depois toque em <strong>Editar</strong>.</li>
+          <li data-i18n-html="android.s3">Em <strong>Nome</strong>, escreva <code>scrobblegrid</code>. Em <strong>URL</strong>, apague tudo e cole o que você copiou. Salve.</li>
+          <li data-i18n-html="android.s4">Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong> (fora da aba anônima), toque na barra de endereço, digite <code>scrobblegrid</code> e toque na sugestão com a estrela ☆.</li>
         </ol>
-        <p class="hint">Tocar no favorito pela lista de favoritos não funciona; tem que ser pela barra de endereço. No Firefox para celular esse truque não funciona; use o Chrome.</p>
+        <p class="hint" data-i18n="android.note">Tocar no favorito pela lista de favoritos não funciona; tem que ser pela barra de endereço. No Firefox para celular esse truque não funciona; use o Chrome.</p>
       </details>
       <details class="alt" id="ios-steps">
-        <summary>No iPhone (Safari)</summary>
+        <summary data-i18n="ios.summary">No iPhone (Safari)</summary>
         <ol class="steps small">
-          <li><button type="button" class="secondary copy-bookmark">Copiar favorito</button></li>
-          <li>Toque em <strong>Compartilhar</strong> (quadrado com seta) › <strong>Adicionar Favorito</strong>. Em nome, escreva <code>scrobblegrid</code> e salve.</li>
-          <li>Toque no ícone de livro › <strong>Favoritos</strong> › <strong>Editar</strong>. Toque em <code>scrobblegrid</code>, apague o endereço, cole o que você copiou e toque em <strong>OK</strong>.</li>
-          <li>Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong> (fora da navegação privada), toque no ícone de livro › <strong>Favoritos</strong> › <code>scrobblegrid</code>.</li>
+          <li><button type="button" class="secondary copy-bookmark" data-i18n="btn.copyBookmark">Copiar favorito</button></li>
+          <li data-i18n-html="ios.s2">Toque em <strong>Compartilhar</strong> (quadrado com seta) › <strong>Adicionar Favorito</strong>. Em nome, escreva <code>scrobblegrid</code> e salve.</li>
+          <li data-i18n-html="ios.s3">Toque no ícone de livro › <strong>Favoritos</strong> › <strong>Editar</strong>. Toque em <code>scrobblegrid</code>, apague o endereço, cole o que você copiou e toque em <strong>OK</strong>.</li>
+          <li data-i18n-html="ios.s4">Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a> <strong>logado na sua conta</strong> (fora da navegação privada), toque no ícone de livro › <strong>Favoritos</strong> › <code>scrobblegrid</code>.</li>
         </ol>
-        <p class="hint">No Safari o favorito funciona direto pela lista de favoritos. Para postar, toque em <strong>Gerar imagem</strong> › <strong>Compartilhar</strong> › <strong>Instagram</strong>.</p>
+        <p class="hint" data-i18n-html="ios.note">No Safari o favorito funciona direto pela lista de favoritos. Para postar, toque em <strong>Gerar imagem</strong> › <strong>Compartilhar</strong> › <strong>Instagram</strong>.</p>
       </details>
       <details class="alt">
-        <summary>Não consegue usar favoritos?</summary>
-        <p class="hint">No computador: abra o last.fm, aperte F12, vá na aba <strong>Console</strong>, cole o código e aperte Enter. Se o Chrome pedir, digite <code>allow pasting</code> antes.</p>
-        <button type="button" class="secondary" id="copy-code">Copiar código</button>
+        <summary data-i18n="console.summary">Não consegue usar favoritos?</summary>
+        <p class="hint" data-i18n-html="console.hint">No computador: abra o last.fm, aperte F12, vá na aba <strong>Console</strong>, cole o código e aperte Enter. Se o Chrome pedir, digite <code>allow pasting</code> antes.</p>
+        <button type="button" class="secondary" id="copy-code" data-i18n="btn.copyCode">Copiar código</button>
       </details>
       <div class="actions row">
-        <button type="button" class="secondary" id="import-close">Fechar</button>
+        <button type="button" class="secondary" id="import-close" data-i18n="btn.close">Fechar</button>
       </div>
     </div>
   </dialog>
@@ -167,13 +174,13 @@
   <dialog id="result">
     <div class="sheet result">
       <header class="picker-head">
-        <h2>Sua collage</h2>
-        <button type="button" class="ghost icon" id="result-close" aria-label="Fechar">✕</button>
+        <h2 data-i18n="result.title">Sua collage</h2>
+        <button type="button" class="ghost icon" id="result-close" data-i18n-attr="aria-label:btn.close">✕</button>
       </header>
-      <img id="result-img" alt="Prévia da collage gerada">
+      <img id="result-img" data-i18n-attr="alt:result.alt">
       <div class="actions row">
-        <button type="button" class="secondary" id="result-download">Baixar PNG</button>
-        <button type="button" class="primary" id="result-share" hidden>Compartilhar</button>
+        <button type="button" class="secondary" id="result-download" data-i18n="btn.download">Baixar PNG</button>
+        <button type="button" class="primary" id="result-share" hidden data-i18n="btn.share">Compartilhar</button>
       </div>
       <p class="hint" id="result-hint"></p>
     </div>
@@ -186,19 +193,19 @@
           <p class="eyebrow" id="picker-kind"></p>
           <h2 id="picker-title"></h2>
         </div>
-        <button type="button" class="ghost icon" id="picker-close" aria-label="Fechar">✕</button>
+        <button type="button" class="ghost icon" id="picker-close" data-i18n-attr="aria-label:btn.close">✕</button>
       </header>
       <div id="picker-body" class="picker-body"></div>
       <footer class="picker-foot">
         <form id="url-form" class="url-form">
-          <input type="url" id="custom-url" placeholder="Cole o link de uma foto (da galeria do Last.fm ou qualquer imagem)">
-          <button class="secondary">Usar</button>
+          <input type="url" id="custom-url" data-i18n-attr="placeholder:picker.urlPh">
+          <button class="secondary" data-i18n="btn.use">Usar</button>
         </form>
-        <label class="secondary file-btn">Enviar arquivo<input type="file" id="custom-file" accept="image/*" hidden></label>
+        <label class="secondary file-btn"><span data-i18n="btn.upload">Enviar arquivo</span><input type="file" id="custom-file" accept="image/*" hidden></label>
         <span class="spacer"></span>
-        <a class="ghost" id="picker-gallery" href="#" target="_blank" rel="noopener">Ver galeria no Last.fm ↗</a>
-        <button type="button" class="ghost" id="picker-reset">Restaurar padrão</button>
-        <button type="button" class="ghost danger" id="picker-hide">Remover da collage</button>
+        <a class="ghost" id="picker-gallery" href="#" target="_blank" rel="noopener" data-i18n="picker.gallery">Ver galeria no Last.fm ↗</a>
+        <button type="button" class="ghost" id="picker-reset" data-i18n="picker.reset">Restaurar padrão</button>
+        <button type="button" class="ghost danger" id="picker-hide" data-i18n="picker.hide">Remover da collage</button>
       </footer>
     </div>
   </dialog>

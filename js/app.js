@@ -4,6 +4,9 @@ import {
   defaultImage, searchArtists, artistAlbums, searchAlbums, searchTracks, norm,
 } from './deezer.js';
 import { proxied, renderCollage, renderStory, textLines } from './collage.js';
+import {
+  t, fmt, LANGS, getLang, setLang, onLangChange, applyI18n, locale,
+} from './i18n.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -32,14 +35,11 @@ const saveOverrides = () => store.set('sg:overrides', overrides);
 let dataset = store.get('sg:dataset', null);
 const mode = () => (prefs.user && prefs.key ? 'api' : 'import');
 const dataUser = () => (mode() === 'api' ? prefs.user : dataset?.user || '');
-const dataPeriod = () => (mode() === 'api' ? PERIOD_LABEL[prefs.period] : dataset?.label || '');
+const dataPeriod = () => (mode() === 'api' ? t(`p.${prefs.period}`) : periodText(dataset));
+// Rótulo do período no idioma atual (dados antigos só têm o texto pronto).
+const periodText = (d) => (d?.period ? t(`pi.${d.period.c}`, { year: d.period.y }) : d?.label || '');
 
-const PERIOD_LABEL = {
-  '7day': '7 dias', '1month': '1 mês', '3month': '3 meses',
-  '6month': '6 meses', '12month': '1 ano', overall: 'sempre',
-};
-const KIND_LABEL = { albums: 'álbuns', artists: 'artistas', tracks: 'músicas' };
-const KIND_SINGULAR = { albums: 'Álbum', artists: 'Artista', tracks: 'Música' };
+const kindLabel = (k = prefs.kind) => t(`kinds.${k}`);
 const EXTRA = 15; // itens a mais para repor quando você remove algum
 
 let items = [];
@@ -73,7 +73,7 @@ function bindToggle(sel, key) {
 
 function updateSizeHint() {
   const px = prefs.n * prefs.tile;
-  $('#size-hint').textContent = `Imagem final: ${px} × ${px} px`;
+  $('#size-hint').textContent = t('size.final', { px });
 }
 
 function updateArtistToggle() {
@@ -110,7 +110,7 @@ const adjustBtn = $('#adjust');
 adjustBtn.addEventListener('click', () => {
   adjusting = !adjusting;
   adjustBtn.setAttribute('aria-pressed', String(adjusting));
-  adjustBtn.textContent = adjusting ? 'Concluir ajuste' : 'Ajustar enquadramento';
+  adjustBtn.textContent = t(adjusting ? 'btn.adjustDone' : 'btn.adjust');
   renderGrid();
 });
 updateArtistToggle();
@@ -156,7 +156,7 @@ settings.addEventListener('close', () => {
   updateSourceUI();
   load(true);
 });
-function updateUserLabel() { $('#user-label').textContent = mode() === 'api' ? `API: ${prefs.user}` : 'Modo API'; }
+function updateUserLabel() { $('#user-label').textContent = mode() === 'api' ? t('user.api', { user: prefs.user }) : t('user.apiMode'); }
 updateUserLabel();
 
 function updateSourceUI() {
@@ -166,14 +166,14 @@ function updateSourceUI() {
   $('#open-import').hidden = api;
   const info = $('#source-info');
   if (api) {
-    info.innerHTML = `Usando a API do Last.fm como <strong>${escapeHTML(prefs.user)}</strong>.`;
+    info.innerHTML = t('data.api', { user: escapeHTML(prefs.user) });
   } else if (dataset) {
-    const when = new Date(dataset.at).toLocaleDateString('pt-BR');
-    info.innerHTML = `<strong>${escapeHTML(dataset.user)}</strong> · ${escapeHTML(dataset.label)}<br><span class="hint">Importado em ${when}</span>`;
-    $('#open-import').textContent = 'Importar de novo';
+    const when = new Date(dataset.at).toLocaleDateString(locale());
+    info.innerHTML = `<strong>${escapeHTML(dataset.user)}</strong> · ${escapeHTML(periodText(dataset))}<br><span class="hint">${t('data.imported', { date: when })}</span>`;
+    $('#open-import').textContent = t('import.again');
   } else {
-    info.textContent = 'Nenhum dado importado ainda.';
-    $('#open-import').textContent = 'Importar do Last.fm';
+    info.textContent = t('data.none');
+    $('#open-import').textContent = t('import.open');
   }
 }
 
@@ -184,7 +184,7 @@ const bm = $('#bookmarklet');
 bm.href = bookmarkletHref(siteUrl);
 bm.addEventListener('click', (e) => {
   e.preventDefault();
-  alert('Arraste este botão para a barra de favoritos e clique nele quando estiver no last.fm.');
+  alert(t('import.dragAlert'));
 });
 $('#open-import').addEventListener('click', () => importDialog.showModal());
 $('#import-close').addEventListener('click', () => importDialog.close());
@@ -195,20 +195,20 @@ if (matchMedia('(pointer: coarse)').matches) $(isIOS ? '#ios-steps' : '#mobile-s
 document.querySelectorAll('.copy-bookmark').forEach((btn) => btn.addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(bookmarkletHref(siteUrl));
-    e.target.textContent = 'Copiado!';
+    e.target.textContent = t('btn.copied');
   } catch {
-    prompt('Copie o texto abaixo:', bookmarkletHref(siteUrl));
+    prompt(t('prompt.copy'), bookmarkletHref(siteUrl));
   }
-  setTimeout(() => { e.target.textContent = 'Copiar favorito'; }, 2500);
+  setTimeout(() => { e.target.textContent = t('btn.copyBookmark'); }, 2500);
 }));
 $('#copy-code').addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(consoleCode(siteUrl));
-    e.target.textContent = 'Copiado!';
+    e.target.textContent = t('btn.copied');
   } catch {
-    e.target.textContent = 'Não deu para copiar';
+    e.target.textContent = t('btn.copyFail');
   }
-  setTimeout(() => { e.target.textContent = 'Copiar código'; }, 2500);
+  setTimeout(() => { e.target.textContent = t('btn.copyCode'); }, 2500);
 });
 
 function readHashImport() {
@@ -222,7 +222,7 @@ function readHashImport() {
     store.set('sg:dataset', dataset);
     loadedFor = '';
   } catch {
-    status('Não consegui ler os dados importados. Tente importar de novo.', true);
+    status(t('err.importRead'), true);
   }
 }
 
@@ -247,11 +247,11 @@ function applyList(list, key) {
 async function load(force = false) {
   const needed = prefs.n * prefs.n;
   if (mode() === 'import') {
-    if (!dataset) { status('Clique em <strong>Importar do Last.fm</strong> para começar.'); return; }
+    if (!dataset) { status(t('status.start')); return; }
     token++;
     applyList(fromImport(dataset, prefs.kind), `import|${dataset.at}|${prefs.kind}`);
     if (!items.length) {
-      status(`Nenhum item de ${KIND_LABEL[prefs.kind]} nos dados importados.`, true);
+      status(t('err.noItems', { kind: kindLabel() }), true);
       renderGrid();
       return;
     }
@@ -266,7 +266,7 @@ async function load(force = false) {
     return;
   }
   const my = ++token;
-  status(`Buscando seus ${KIND_LABEL[prefs.kind]} de ${PERIOD_LABEL[prefs.period]}…`);
+  status(t('status.fetching', { kind: kindLabel(), period: t(`p.${prefs.period}`) }));
   $('#fetch').disabled = true;
   try {
     const list = await getTop(prefs.kind, {
@@ -275,7 +275,7 @@ async function load(force = false) {
     if (my !== token) return;
     applyList(list, key);
     if (!items.length) {
-      status(`Nenhum scrobble em ${PERIOD_LABEL[prefs.period]}. Tente outro período.`, true);
+      status(t('err.noScrobbles', { period: t(`p.${prefs.period}`) }), true);
       renderGrid();
       return;
     }
@@ -294,7 +294,7 @@ async function resolveImages() {
   if (!todo.length) { readyStatus(); return; }
   let done = 0;
   const total = todo.length;
-  status(`Buscando imagens… 0 de ${total}`);
+  status(t('status.images', { done: 0, total }));
   await Promise.all(todo.map(async (it) => {
     it.resolving = true;
     try {
@@ -304,7 +304,7 @@ async function resolveImages() {
     if (my !== token) return;
     done++;
     updateTile(it);
-    if (done < total) status(`Buscando imagens… ${done} de ${total}`);
+    if (done < total) status(t('status.images', { done, total }));
   }));
   if (my === token) readyStatus();
 }
@@ -312,8 +312,8 @@ async function resolveImages() {
 function readyStatus() {
   const v = visible();
   const missing = v.length < prefs.n * prefs.n
-    ? ` Só existem ${v.length} ${KIND_LABEL[prefs.kind]} nesse período, diminua o grid.` : '';
-  status(`<strong>${escapeHTML(dataUser())}</strong> · ${KIND_LABEL[prefs.kind]} · ${escapeHTML(dataPeriod())}.${missing}`);
+    ? ` ${t('status.few', { count: v.length, kind: kindLabel() })}` : '';
+  status(`<strong>${escapeHTML(dataUser())}</strong> · ${kindLabel()} · ${escapeHTML(dataPeriod())}.${missing}`);
   $('#download').disabled = !v.length;
   $('#share-link').disabled = !v.length;
 }
@@ -332,7 +332,7 @@ function tileHTML(it) {
   return `${img}
     ${prefs.showRank ? `<span class="rank">${it.position}</span>` : ''}
     ${lines ? `<span class="caption">${lines}</span>` : ''}
-    ${adjusting && it.image ? '<span class="zoom-ctl"><span role="button" data-z="out" aria-label="Diminuir zoom">−</span><span role="button" data-z="in" aria-label="Aumentar zoom">+</span></span>' : ''}`;
+    ${adjusting && it.image ? `<span class="zoom-ctl"><span role="button" data-z="out" aria-label="${t('zoom.out')}">−</span><span role="button" data-z="in" aria-label="${t('zoom.in')}">+</span></span>` : ''}`;
 }
 
 function renderGrid() {
@@ -346,15 +346,15 @@ function renderGrid() {
     el.className = 'tile';
     el.dataset.id = it.id;
     el.draggable = !adjusting;
-    el.setAttribute('aria-label', `${it.name}${it.artist ? `, ${it.artist}` : ''}. Trocar imagem`);
+    el.setAttribute('aria-label', t('tile.aria', { name: `${it.name}${it.artist ? `, ${it.artist}` : ''}` }));
     el.innerHTML = tileHTML(it);
     grid.appendChild(el);
   });
   $('#tip').hidden = !v.length;
   grid.classList.toggle('adjusting', adjusting);
   $('#tip').textContent = adjusting
-    ? 'Arraste a foto dentro do quadrado. Zoom com a rodinha do mouse ou com + e −. Dois cliques voltam ao padrão.'
-    : 'Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.';
+    ? t('tip.adjust')
+    : t('tip.normal');
   $('#download').disabled = !v.length;
   $('#share-link').disabled = !v.length;
 }
@@ -486,13 +486,13 @@ function section(title, options) {
 async function openPicker(it) {
   if (!it) return;
   current = it;
-  $('#picker-kind').textContent = `${KIND_SINGULAR[it.kind]} · #${it.position} · ${it.plays.toLocaleString('pt-BR')} scrobbles`;
+  $('#picker-kind').textContent = t('picker.meta', { kind: t(`kind1.${it.kind}`), pos: it.position, scrobbles: t('scrobbles', { count: it.plays }) });
   $('#picker-title').textContent = it.artist ? `${it.name} · ${it.artist}` : it.name;
   $('#custom-url').value = '';
   const artistForGallery = it.artist || it.name;
   $('#picker-gallery').href = `https://www.last.fm/music/${encodeURIComponent(artistForGallery).replace(/%20/g, '+')}/+images`;
   const body = $('#picker-body');
-  body.innerHTML = '<p class="loading-text">Procurando imagens…</p>';
+  body.innerHTML = `<p class="loading-text">${t('picker.searching')}</p>`;
   picker.showModal();
 
   const artistName = it.artist || it.name;
@@ -510,9 +510,9 @@ async function openPicker(it) {
     const gallery = (galleryRaw || []).map((h, i) => ({ name: `Last.fm ${i + 1}`, url: `https://lastfm.freetls.fastly.net/i/u/${h}` }));
     let galleryNote = '';
     if (mode() === 'import' && !galleryRaw) {
-      galleryNote = '<p class="hint">Importe de novo com o favorito atualizado para ver a galeria do Last.fm deste artista.</p>';
+      galleryNote = `<p class="hint">${t('picker.reimport')}</p>`;
     } else if (mode() === 'import' && !galleryRaw.length) {
-      galleryNote = `<p class="hint">A galeria do Last.fm veio vazia. Use o botão "Ver galeria no Last.fm" e cole o link de uma foto abaixo. Diagnóstico: <code>${escapeHTML(JSON.stringify(dataset.gdiag || {}))}</code></p>`;
+      galleryNote = `<p class="hint">${t('picker.galleryEmpty', { diag: escapeHTML(JSON.stringify(dataset.gdiag || {})) })}</p>`;
     }
     if (current !== it) return;
 
@@ -523,13 +523,13 @@ async function openPicker(it) {
     const artistPhotos = exact.map((a) => ({ name: 'Deezer', url: a.url }));
     const photos = [...(it.kind === 'artists' ? ownOptions : []), ...gallery, ...artistPhotos];
     const html = it.kind === 'artists'
-      ? section('Fotos do artista', photos) + galleryNote + section('Capas da discografia', discography)
-      : section(it.kind === 'albums' ? 'Capas deste álbum' : 'Capas desta música', ownOptions)
-        + section('Fotos do artista', photos)
-        + section('Outras capas do artista', discography);
-    body.innerHTML = html || '<p class="loading-text">Nada encontrado no Deezer. Cole um link ou envie um arquivo abaixo.</p>';
+      ? section(t('sec.artistPhotos'), photos) + galleryNote + section(t('sec.discography'), discography)
+      : section(t(it.kind === 'albums' ? 'sec.thisAlbum' : 'sec.thisTrack'), ownOptions)
+        + section(t('sec.artistPhotos'), photos)
+        + section(t('sec.otherCovers'), discography);
+    body.innerHTML = html || `<p class="loading-text">${t('picker.nothing')}</p>`;
   } catch (err) {
-    if (current === it) body.innerHTML = `<p class="loading-text">${escapeHTML(err.message)} Você ainda pode colar um link ou enviar um arquivo.</p>`;
+    if (current === it) body.innerHTML = `<p class="loading-text">${t('picker.error', { msg: escapeHTML(err.message) })}</p>`;
   }
 }
 
@@ -594,7 +594,7 @@ function applyFormat() {
 }
 function defaultTitle() {
   const year = (dataPeriod().match(/\b(20\d\d)\b/) || [])[1];
-  return year ? `Meu ${year}` : dataPeriod() || 'Meu ano';
+  return year ? t('story.title', { year }) : dataPeriod() || t('story.titleFallback');
 }
 bindRadio('#format', 'format', applyFormat);
 const titleInput = $('#story-title');
@@ -605,9 +605,9 @@ function storyMeta(v) {
   const total = v.reduce((sum, it) => sum + it.plays, 0);
   const user = dataUser();
   return {
-    eyebrow: `Top ${v.length} ${KIND_LABEL[prefs.kind]}`,
+    eyebrow: t('story.eyebrow', { n: v.length, kind: kindLabel() }),
     title: prefs.storyTitle?.trim() || defaultTitle(),
-    footer: `${total.toLocaleString('pt-BR')} scrobbles nesses ${v.length} ${KIND_LABEL[prefs.kind]}`,
+    footer: t('story.footer', { scrobbles: t('scrobbles', { count: total }), n: v.length, kind: kindLabel() }),
     credit: user ? `last.fm/user/${user}` : 'Scrobble Grid',
   };
 }
@@ -622,7 +622,7 @@ async function download() {
   if (!v.length) return;
   const btn = $('#download');
   btn.disabled = true;
-  btn.textContent = 'Gerando…';
+  btn.textContent = t('btn.generating');
   try {
     const framed = v.map((it) => ({ ...it, frame: getFrame(it) }));
     const story = prefs.format === 'story';
@@ -639,14 +639,14 @@ async function download() {
     const canShare = !!navigator.canShare?.({ files: [result.file] });
     $('#result-share').hidden = !canShare;
     $('#result-hint').textContent = canShare
-      ? 'No celular, toque em Compartilhar e escolha Instagram › Stories.'
-      : 'Para postar no Instagram, use o Link para o celular e compartilhe de lá.';
+      ? t('result.hintShare')
+      : t('result.hintNoShare');
     resultDialog.showModal();
   } catch {
-    status('Não foi possível gerar a imagem. Alguma foto bloqueou a exportação; troque por outra e tente de novo.', true);
+    status(t('err.generate'), true);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Gerar imagem';
+    btn.textContent = t('btn.generate');
   }
 }
 
@@ -663,7 +663,7 @@ $('#result-share').addEventListener('click', async () => {
   try {
     await navigator.share({ files: [result.file], title: storyMeta(visible()).title });
   } catch (err) {
-    if (err?.name !== 'AbortError') toast('Não deu para compartilhar. Baixe o PNG e poste pelo app.');
+    if (err?.name !== 'AbortError') toast(t('err.share'));
   }
 });
 
@@ -700,7 +700,7 @@ $('#share-link').addEventListener('click', async () => {
   if (!v.length) return;
   const skipped = v.filter((it) => it.image?.startsWith('data:')).length;
   const state = {
-    v: 1, u: dataUser(), l: dataPeriod(), k: prefs.kind, n: prefs.n, f: prefs.format, t: prefs.storyTitle || '',
+    v: 1, u: dataUser(), l: dataPeriod(), p: mode() === 'import' ? dataset?.period : undefined, k: prefs.kind, n: prefs.n, f: prefs.format, t: prefs.storyTitle || '',
     o: [prefs.showName, prefs.showArtist, prefs.showPlays, prefs.showRank].map(Number).join(''),
     i: v.map((it) => {
       const f = getFrame(it);
@@ -709,15 +709,15 @@ $('#share-link').addEventListener('click', async () => {
     }),
   };
   const url = `${siteUrl}#s=${await pack(state)}`;
-  const note = skipped ? ` ${skipped} foto(s) enviada(s) do computador não vão junto; troque por links.` : '';
+  const note = skipped ? ` ${t('link.skipped', { n: skipped })}` : '';
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ url, title: 'Scrobble Grid' }); return; } catch { /* cai para copiar */ }
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast(`Link copiado! Mande pra você no WhatsApp e abra no celular.${note}`);
+    toast(`${t('link.copied')}${note}`);
   } catch {
-    prompt('Copie o link:', url);
+    prompt(t('prompt.copyLink'), url);
   }
 });
 
@@ -725,7 +725,7 @@ async function readSharedState(str) {
   const s = await unpack(str);
   const kind = s.k;
   const rows = s.i.map(([name, artist, plays, img]) => [name, artist, plays, img]);
-  dataset = { v: 1, user: s.u, label: s.l, at: new Date().toISOString(), albums: [], artists: [], tracks: [], shared: true };
+  dataset = { v: 1, user: s.u, label: s.l, period: s.p, at: new Date().toISOString(), albums: [], artists: [], tracks: [], shared: true };
   dataset[kind] = rows;
   store.set('sg:dataset', dataset);
   // Enquadramentos e imagens exatamente como foram montados.
@@ -751,11 +751,32 @@ function escapeHTML(s) {
 }
 const escapeAttr = escapeHTML;
 
+// ---------- Idioma ----------
+const langSelect = $('#lang');
+langSelect.innerHTML = Object.entries(LANGS).map(([code, name]) => `<option value="${code}">${name}</option>`).join('');
+langSelect.value = getLang();
+langSelect.addEventListener('change', () => setLang(langSelect.value));
+
+function translateStatic() {
+  applyI18n();
+  document.querySelectorAll('#tile-size option').forEach((o) => { o.textContent = t('size.opt', { px: o.dataset.px }); });
+  adjustBtn.textContent = t(adjusting ? 'btn.adjustDone' : 'btn.adjust');
+  updateSizeHint();
+  updateUserLabel();
+  updateSourceUI();
+  applyFormat();
+}
+onLangChange(() => {
+  translateStatic();
+  if (items.length) { renderGrid(); readyStatus(); } else load();
+});
+translateStatic();
+
 // ---------- Início ----------
 const shared = location.hash.match(/^#s=(.+)$/);
 if (shared) {
   history.replaceState(null, '', location.pathname + location.search);
-  try { await readSharedState(shared[1]); } catch { status('Este link de collage está incompleto ou corrompido.', true); }
+  try { await readSharedState(shared[1]); } catch { status(t('err.badLink'), true); }
 }
 readHashImport();
 applyFormat();

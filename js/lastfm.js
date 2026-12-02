@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 const API = 'https://ws.audioscrobbler.com/2.0/';
 
 // Hashes das imagens genéricas (estrela cinza, disco vazio) que o Last.fm usa quando não tem foto.
@@ -9,12 +11,6 @@ const METHODS = {
   tracks: ['user.gettoptracks', 'toptracks', 'track'],
 };
 
-const ERRORS = {
-  6: 'Usuário não encontrado no Last.fm.',
-  10: 'API key inválida. Confira nas configurações.',
-  26: 'Esta API key foi suspensa.',
-  29: 'Muitas requisições. Espere um pouco e tente de novo.',
-};
 
 export function cleanImage(url) {
   if (!url || !/^https?:/.test(url) || PLACEHOLDERS.some((h) => url.includes(h))) return null;
@@ -57,10 +53,13 @@ export async function getTop(kind, { user, key, period, limit }) {
   try {
     res = await fetch(`${API}?${params}`);
   } catch {
-    throw new Error('Não foi possível falar com o Last.fm. Verifique sua conexão.');
+    throw new Error(t('lfm.net'));
   }
   const data = await res.json().catch(() => ({}));
-  if (data.error) throw new Error(ERRORS[data.error] || data.message || 'Erro no Last.fm.');
+  if (data.error) {
+    const known = [6, 10, 26, 29].includes(data.error);
+    throw new Error(known ? t(`lfm.${data.error}`) : data.message || t('lfm.generic'));
+  }
   const list = data[root]?.[field] ?? [];
   return list.map((x, i) => makeItem(kind, i, {
     name: x.name,

@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 // Monta o PNG final num canvas.
 
 const PROXY = 'https://wsrv.nl/';
@@ -53,7 +55,7 @@ export function textLines(item, opts) {
   const lines = [];
   if (opts.showName) lines.push({ text: item.name, weight: 700, scale: 1, alpha: 1 });
   if (opts.showArtist && item.artist) lines.push({ text: item.artist, weight: 500, scale: 0.86, alpha: 0.88 });
-  if (opts.showPlays) lines.push({ text: `${item.plays.toLocaleString('pt-BR')} scrobbles`, weight: 500, scale: 0.76, alpha: 0.72 });
+  if (opts.showPlays) lines.push({ text: t('scrobbles', { count: item.plays }), weight: 500, scale: 0.76, alpha: 0.72 });
   return lines;
 }
 

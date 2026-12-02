@@ -16,6 +16,7 @@ Gerador de collages com os álbuns, artistas e músicas mais ouvidos no Last.fm.
 - Botão **Compartilhar** que abre o menu do celular (Instagram › Stories)
 - **Link para o celular**: leva a collage montada, com fotos e enquadramentos, para abrir e compartilhar no telefone
 - Escolhas de imagem ficam lembradas no navegador
+- Interface em **português, inglês, espanhol e russo** (seletor no topo; o idioma do navegador é usado na primeira visita)
 
 ## Como usar
 
