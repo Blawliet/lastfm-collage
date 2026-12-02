@@ -241,3 +241,20 @@ code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-
 .zoom-ctl [data-z]:hover { background: var(--accent); color: var(--accent-ink); }
 a.ghost { color: var(--text); text-decoration: none; font-size: 14px; }
 .url-form { flex-basis: 100%; }
+
+/* ---------- Formato e resultado ---------- */
+.segmented.two { grid-template-columns: repeat(2, 1fr); }
+body:not(.fmt-story) .story-only { display: none; }
+body.fmt-story .square-only { display: none; }
+#format + .field { margin-top: 14px; }
+.result { align-items: stretch; }
+.result img {
+  display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 10px;
+  background: var(--surface-2); object-fit: contain;
+}
+.result .hint { text-align: center; margin: 0; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 12px 18px;
+  border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100vw - 32px); text-align: center;
+}

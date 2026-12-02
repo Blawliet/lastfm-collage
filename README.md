@@ -12,7 +12,9 @@ Gerador de collages com os álbuns, artistas e músicas mais ouvidos no Last.fm.
 - Arraste as capas para trocar de lugar
 - Modo **Ajustar enquadramento**: arraste a foto dentro do quadrado e dê zoom (rodinha do mouse ou + e −); dois cliques voltam ao padrão
 - Remova itens da collage e o próximo do ranking entra no lugar
-- Exporta PNG em 300, 500 ou 700 px por capa
+- Exporta PNG quadrado (300, 500 ou 700 px por capa) ou **Story 9:16** (1080 × 1920) com título editável
+- Botão **Compartilhar** que abre o menu do celular (Instagram › Stories)
+- **Link para o celular**: leva a collage montada, com fotos e enquadramentos, para abrir e compartilhar no telefone
 - Escolhas de imagem ficam lembradas no navegador
 
 ## Como usar

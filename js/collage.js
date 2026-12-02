@@ -57,26 +57,23 @@ export function textLines(item, opts) {
   return lines;
 }
 
-export async function renderCollage(items, opts) {
-  const { n, tile: S } = opts;
-  const canvas = document.createElement('canvas');
-  canvas.width = n * S;
-  canvas.height = n * S;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#111';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
+async function loadFonts(size) {
   await Promise.all([
-    document.fonts.load(`700 ${S * 0.06}px Inter`),
-    document.fonts.load(`500 ${S * 0.06}px Inter`),
-    document.fonts.load(`800 ${S * 0.06}px Inter`),
+    document.fonts.load(`700 ${size}px Inter`),
+    document.fonts.load(`500 ${size}px Inter`),
+    document.fonts.load(`800 ${size}px Inter`),
+    document.fonts.load(`italic 400 ${size}px "Instrument Serif"`),
   ]).catch(() => {});
+}
 
-  const images = await Promise.all(items.map((it) => loadAny(it.image, Math.min(2400, Math.round(S * (it.frame?.z || 1))))));
-
+// Desenha a grid com o canto superior esquerdo em (ox, oy) e capas de S px.
+function drawGrid(ctx, items, images, opts, ox, oy, S) {
+  const { n } = opts;
+  ctx.fillStyle = '#111';
+  ctx.fillRect(ox, oy, n * S, n * S);
   items.forEach((item, i) => {
-    const x = (i % n) * S;
-    const y = Math.floor(i / n) * S;
+    const x = ox + (i % n) * S;
+    const y = oy + Math.floor(i / n) * S;
     const img = images[i];
 
     if (img) {
@@ -93,7 +90,7 @@ export async function renderCollage(items, opts) {
     }
 
     const pad = S * 0.055;
-    const base = S * 0.062;
+    const base = S * 0.062 * (opts.textScale || 1);
 
     if (opts.showRank) {
       ctx.font = `800 ${base * 0.9}px Inter, sans-serif`;
@@ -135,6 +132,106 @@ export async function renderCollage(items, opts) {
     }
     ctx.restore();
   });
+}
 
+const loadAll = (items, S) => Promise.all(
+  items.map((it) => loadAny(it.image, Math.min(2400, Math.round(S * (it.frame?.z || 1))))),
+);
+
+export async function renderCollage(items, opts) {
+  const { n, tile: S } = opts;
+  const canvas = document.createElement('canvas');
+  canvas.width = n * S;
+  canvas.height = n * S;
+  const ctx = canvas.getContext('2d');
+  await loadFonts(S * 0.06);
+  const images = await loadAll(items, S);
+  drawGrid(ctx, items, images, opts, 0, 0, S);
   return canvas;
+}
+
+// Story do Instagram: 1080 × 1920. O topo e a base (cerca de 250 px) ficam
+// cobertos pela interface do Instagram, então o conteúdo fica no meio.
+export const STORY = { w: 1080, h: 1920, margin: 60 };
+
+export async function renderStory(items, opts, meta) {
+  const { w: W, h: H, margin } = STORY;
+  const scale = 2; // desenha em 2x e reduz no fim para textos mais nítidos
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+  await loadFonts(40);
+
+  const gridSize = W - margin * 2;
+  const S = gridSize / opts.n;
+  const images = await loadAll(items, S * scale);
+
+  // Fundo: a primeira capa bem desfocada (reduzir e ampliar funciona em todo navegador).
+  ctx.fillStyle = '#0e0e10';
+  ctx.fillRect(0, 0, W, H);
+  const hero = images.find(Boolean);
+  if (hero) {
+    const tiny = document.createElement('canvas');
+    tiny.width = 18;
+    tiny.height = 32;
+    const t = tiny.getContext('2d');
+    drawCoverRect(t, hero, 0, 0, 18, 32);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(tiny, -40, -40, W + 80, H + 80);
+    ctx.restore();
+  }
+  const shade = ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, 'rgba(8,8,10,0.55)');
+  shade.addColorStop(0.5, 'rgba(8,8,10,0.72)');
+  shade.addColorStop(1, 'rgba(8,8,10,0.85)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
+
+  const gridTop = Math.round((H - gridSize) / 2) + 30;
+
+  // Cabeçalho
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#d9ff4a';
+  ctx.font = '800 30px Inter, sans-serif';
+  ctx.letterSpacing = '4px';
+  ctx.fillText(meta.eyebrow.toUpperCase(), margin, gridTop - 160);
+  ctx.letterSpacing = '0px';
+  ctx.fillStyle = '#f2f1ec';
+  let titleSize = 118;
+  ctx.font = `italic 400 ${titleSize}px "Instrument Serif", serif`;
+  while (ctx.measureText(meta.title).width > gridSize && titleSize > 60) {
+    titleSize -= 4;
+    ctx.font = `italic 400 ${titleSize}px "Instrument Serif", serif`;
+  }
+  ctx.fillText(meta.title, margin - 4, gridTop - 40);
+
+  // Capas pequenas no Story: textos maiores para continuarem legíveis no celular.
+  drawGrid(ctx, items, images, { ...opts, textScale: opts.n >= 7 ? 1.25 : 1.5 }, margin, gridTop, S);
+
+  // Rodapé
+  ctx.fillStyle = 'rgba(242,241,236,0.85)';
+  ctx.font = '500 32px Inter, sans-serif';
+  ctx.fillText(fit(ctx, meta.footer, gridSize), margin, gridTop + gridSize + 64);
+  ctx.fillStyle = 'rgba(242,241,236,0.5)';
+  ctx.font = '500 26px Inter, sans-serif';
+  ctx.fillText(meta.credit, margin, gridTop + gridSize + 108);
+
+  // Reduz para 1080 × 1920, o tamanho nativo do Story.
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const o = out.getContext('2d');
+  o.imageSmoothingQuality = 'high';
+  o.drawImage(canvas, 0, 0, W, H);
+  return out;
+}
+
+function drawCoverRect(ctx, img, x, y, w, h) {
+  const r = Math.max(w / img.width, h / img.height);
+  ctx.drawImage(img, x + (w - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r);
 }

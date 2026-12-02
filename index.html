@@ -65,6 +65,19 @@
       </section>
 
       <section>
+        <h2>Formato</h2>
+        <div class="segmented two" role="radiogroup" id="format">
+          <button type="button" role="radio" data-value="square">Quadrado</button>
+          <button type="button" role="radio" data-value="story">Story 9:16</button>
+        </div>
+        <label class="field story-only">
+          <span>Título do Story</span>
+          <input id="story-title" maxlength="40" placeholder="Meu 2026">
+        </label>
+        <p class="hint story-only">1080 × 1920 px, com margens livres para os botões do Instagram.</p>
+      </section>
+
+      <section class="square-only">
         <h2>Tamanho do PNG</h2>
         <select id="tile-size">
           <option value="300">300 px por capa</option>
@@ -76,7 +89,8 @@
 
       <div class="actions">
         <button type="button" class="secondary" id="adjust" aria-pressed="false">Ajustar enquadramento</button>
-        <button type="button" class="primary" id="download" disabled>Baixar PNG</button>
+        <button type="button" class="primary" id="download" disabled>Gerar imagem</button>
+        <button type="button" class="secondary" id="share-link" disabled>Link para o celular</button>
         <button type="button" class="secondary" id="fetch" hidden>Buscar pela API</button>
       </div>
     </aside>
@@ -127,6 +141,21 @@
       <div class="actions row">
         <button type="button" class="secondary" id="import-close">Fechar</button>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="result">
+    <div class="sheet result">
+      <header class="picker-head">
+        <h2>Sua collage</h2>
+        <button type="button" class="ghost icon" id="result-close" aria-label="Fechar">✕</button>
+      </header>
+      <img id="result-img" alt="Prévia da collage gerada">
+      <div class="actions row">
+        <button type="button" class="secondary" id="result-download">Baixar PNG</button>
+        <button type="button" class="primary" id="result-share" hidden>Compartilhar</button>
+      </div>
+      <p class="hint" id="result-hint"></p>
     </div>
   </dialog>
 

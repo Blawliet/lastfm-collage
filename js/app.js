@@ -3,7 +3,7 @@ import { bookmarkletHref, consoleCode } from './bookmarklet.js';
 import {
   defaultImage, searchArtists, artistAlbums, searchAlbums, searchTracks, norm,
 } from './deezer.js';
-import { proxied, renderCollage, textLines } from './collage.js';
+import { proxied, renderCollage, renderStory, textLines } from './collage.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -20,6 +20,7 @@ const store = {
 const prefs = Object.assign({
   user: '', key: '', kind: 'albums', period: '7day', n: 5,
   showName: true, showArtist: true, showPlays: true, showRank: false, tile: 500,
+  format: 'square', storyTitle: '',
 }, store.get('sg:prefs', {}));
 
 // Imagens escolhidas manualmente ficam lembradas por item.
@@ -301,6 +302,7 @@ function readyStatus() {
     ? ` Só existem ${v.length} ${KIND_LABEL[prefs.kind]} nesse período, diminua o grid.` : '';
   status(`<strong>${escapeHTML(dataUser())}</strong> · ${KIND_LABEL[prefs.kind]} · ${escapeHTML(dataPeriod())}.${missing}`);
   $('#download').disabled = !v.length;
+  $('#share-link').disabled = !v.length;
 }
 
 // ---------- Grid ----------
@@ -341,6 +343,7 @@ function renderGrid() {
     ? 'Arraste a foto dentro do quadrado. Zoom com a rodinha do mouse ou com + e −. Dois cliques voltam ao padrão.'
     : 'Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.';
   $('#download').disabled = !v.length;
+  $('#share-link').disabled = !v.length;
 }
 
 function updateTile(it) {
@@ -571,7 +574,36 @@ $('#picker-hide').addEventListener('click', () => {
   resolveImages();
 });
 
-// ---------- Download ----------
+// ---------- Formato ----------
+function applyFormat() {
+  document.body.classList.toggle('fmt-story', prefs.format === 'story');
+  $('#story-title').placeholder = defaultTitle();
+}
+function defaultTitle() {
+  const year = (dataPeriod().match(/\b(20\d\d)\b/) || [])[1];
+  return year ? `Meu ${year}` : dataPeriod() || 'Meu ano';
+}
+bindRadio('#format', 'format', applyFormat);
+const titleInput = $('#story-title');
+titleInput.value = prefs.storyTitle || '';
+titleInput.addEventListener('input', () => { prefs.storyTitle = titleInput.value; savePrefs(); });
+
+function storyMeta(v) {
+  const total = v.reduce((sum, it) => sum + it.plays, 0);
+  const user = dataUser();
+  return {
+    eyebrow: `Top ${v.length} ${KIND_LABEL[prefs.kind]}`,
+    title: prefs.storyTitle?.trim() || defaultTitle(),
+    footer: `${total.toLocaleString('pt-BR')} scrobbles · ${dataPeriod()}`,
+    credit: user ? `last.fm/user/${user}` : 'Scrobble Grid',
+  };
+}
+
+// ---------- Gerar imagem ----------
+const slug = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const resultDialog = $('#result');
+let result = null;
+
 async function download() {
   const v = visible();
   if (!v.length) return;
@@ -579,20 +611,125 @@ async function download() {
   btn.disabled = true;
   btn.textContent = 'Gerando…';
   try {
-    const canvas = await renderCollage(v.map((it) => ({ ...it, frame: getFrame(it) })), { ...prefs, n: prefs.n });
-    const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    const slug = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    a.download = `scrobble-grid_${slug(dataUser())}_${prefs.kind}_${slug(dataPeriod())}_${prefs.n}x${prefs.n}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const framed = v.map((it) => ({ ...it, frame: getFrame(it) }));
+    const story = prefs.format === 'story';
+    const canvas = story
+      ? await renderStory(framed, { ...prefs }, storyMeta(v))
+      : await renderCollage(framed, { ...prefs });
+    const blob = await new Promise((res, rej) => {
+      try { canvas.toBlob((b) => (b ? res(b) : rej(new Error('vazio'))), 'image/png'); } catch (e) { rej(e); }
+    });
+    const name = `scrobble-grid_${slug(dataUser())}_${prefs.kind}_${slug(dataPeriod())}_${story ? 'story' : `${prefs.n}x${prefs.n}`}.png`;
+    if (result) URL.revokeObjectURL(result.url);
+    result = { blob, name, url: URL.createObjectURL(blob), file: new File([blob], name, { type: 'image/png' }) };
+    $('#result-img').src = result.url;
+    const canShare = !!navigator.canShare?.({ files: [result.file] });
+    $('#result-share').hidden = !canShare;
+    $('#result-hint').textContent = canShare
+      ? 'No celular, toque em Compartilhar e escolha Instagram › Stories.'
+      : 'Para postar no Instagram, use o Link para o celular e compartilhe de lá.';
+    resultDialog.showModal();
   } catch {
-    status('Não foi possível gerar o PNG. Alguma imagem bloqueou a exportação; troque por outra e tente de novo.', true);
+    status('Não foi possível gerar a imagem. Alguma foto bloqueou a exportação; troque por outra e tente de novo.', true);
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Baixar PNG';
+    btn.textContent = 'Gerar imagem';
   }
+}
+
+$('#result-close').addEventListener('click', () => resultDialog.close());
+$('#result-download').addEventListener('click', () => {
+  if (!result) return;
+  const a = document.createElement('a');
+  a.href = result.url;
+  a.download = result.name;
+  a.click();
+});
+$('#result-share').addEventListener('click', async () => {
+  if (!result) return;
+  try {
+    await navigator.share({ files: [result.file], title: storyMeta(visible()).title });
+  } catch (err) {
+    if (err?.name !== 'AbortError') toast('Não deu para compartilhar. Baixe o PNG e poste pelo app.');
+  }
+});
+
+function toast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ---------- Link para o celular ----------
+// Guarda a collage montada (itens visíveis, fotos, enquadramentos e opções) no próprio link.
+const b64url = {
+  enc: (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+  dec: (str) => Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)),
+};
+async function pack(obj) {
+  const json = new TextEncoder().encode(JSON.stringify(obj));
+  if (!window.CompressionStream) return `j${b64url.enc(json)}`;
+  const stream = new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return `z${b64url.enc(new Uint8Array(await new Response(stream).arrayBuffer()))}`;
+}
+async function unpack(str) {
+  const bytes = b64url.dec(str.slice(1));
+  if (str[0] === 'j') return JSON.parse(new TextDecoder().decode(bytes));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(stream).text());
+}
+
+$('#share-link').addEventListener('click', async () => {
+  const v = visible();
+  if (!v.length) return;
+  const skipped = v.filter((it) => it.image?.startsWith('data:')).length;
+  const state = {
+    v: 1, u: dataUser(), l: dataPeriod(), k: prefs.kind, n: prefs.n, f: prefs.format, t: prefs.storyTitle || '',
+    o: [prefs.showName, prefs.showArtist, prefs.showPlays, prefs.showRank].map(Number).join(''),
+    i: v.map((it) => {
+      const f = getFrame(it);
+      const img = it.image && !it.image.startsWith('data:') ? it.image : '';
+      return [it.name, it.artist || '', it.plays, img, +f.x.toFixed(3), +f.y.toFixed(3), +f.z.toFixed(3)];
+    }),
+  };
+  const url = `${siteUrl}#s=${await pack(state)}`;
+  const note = skipped ? ` ${skipped} foto(s) enviada(s) do computador não vão junto; troque por links.` : '';
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ url, title: 'Scrobble Grid' }); return; } catch { /* cai para copiar */ }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast(`Link copiado! Mande pra você no WhatsApp e abra no celular.${note}`);
+  } catch {
+    prompt('Copie o link:', url);
+  }
+});
+
+async function readSharedState(str) {
+  const s = await unpack(str);
+  const kind = s.k;
+  const rows = s.i.map(([name, artist, plays, img]) => [name, artist, plays, img]);
+  dataset = { v: 1, user: s.u, label: s.l, at: new Date().toISOString(), albums: [], artists: [], tracks: [], shared: true };
+  dataset[kind] = rows;
+  store.set('sg:dataset', dataset);
+  // Enquadramentos e imagens exatamente como foram montados.
+  fromImport(dataset, kind).forEach((it, idx) => {
+    const [, , , , x, y, z] = s.i[idx];
+    delete overrides[it.id];
+    if (it.lfmImage) framing[it.id] = { url: it.lfmImage, x, y, z };
+  });
+  saveOverrides();
+  saveFraming();
+  const [nm, ar, pl, rk] = s.o.split('').map((c) => c === '1');
+  Object.assign(prefs, {
+    kind, n: s.n, format: s.f || 'square', storyTitle: s.t || '',
+    showName: nm, showArtist: ar, showPlays: pl, showRank: rk, user: '', key: '',
+  });
+  savePrefs();
+  location.reload();
 }
 
 // ---------- Util ----------
@@ -602,6 +739,12 @@ function escapeHTML(s) {
 const escapeAttr = escapeHTML;
 
 // ---------- Início ----------
+const shared = location.hash.match(/^#s=(.+)$/);
+if (shared) {
+  history.replaceState(null, '', location.pathname + location.search);
+  try { await readSharedState(shared[1]); } catch { status('Este link de collage está incompleto ou corrompido.', true); }
+}
 readHashImport();
+applyFormat();
 updateSourceUI();
 load();
