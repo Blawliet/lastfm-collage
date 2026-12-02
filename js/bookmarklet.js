@@ -89,15 +89,33 @@ export function scraper(SITE) {
       });
       const gallery = async (href) => {
         const res = await fetch(`${href}/+images`, { credentials: 'include' });
-        if (!res.ok) return [];
-        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
-        let imgs = [...doc.querySelectorAll('a[href*="/+images/"] img')];
-        if (!imgs.length) imgs = [...doc.querySelectorAll('.image-list img, [class*="image-list"] img')];
+        if (!res.ok) { data.gdiag = data.gdiag || { url: href, status: res.status }; return []; }
+        const html = await res.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        // 1) Extensão de cada imagem citada em qualquer atributo (src, data-src, srcset...).
+        const ext = {};
+        for (const m of html.matchAll(/\/i\/u\/(?:[^/"'\s]+\/)?([0-9a-f]{32})\.(jpg|jpeg|png|gif|webp)/gi)) {
+          if (!ext[m[1]]) ext[m[1]] = m[2];
+        }
+        // 2) Cada foto da galeria tem um link /+images/<código>: essa é a lista confiável.
         const out = [];
-        imgs.forEach((im) => {
-          const m = (im.getAttribute('src') || im.getAttribute('data-src') || '').match(/\/i\/u\/(?:[^/]+\/)?([0-9a-f]{32}\.\w+)/);
-          if (m && !out.includes(m[1])) out.push(m[1]);
+        doc.querySelectorAll('a[href*="/+images/"]').forEach((a) => {
+          const m = (a.getAttribute('href') || '').match(/\/\+images\/([0-9a-f]{32})/i);
+          if (m && !out.some((x) => x.startsWith(m[1]))) out.push(`${m[1]}.${ext[m[1]] || 'jpg'}`);
         });
+        // 3) Se não houver links, usa as imagens dentro da lista da galeria.
+        if (!out.length) {
+          const box = doc.querySelector('.image-list, [class*="image-list"]');
+          for (const m of (box?.innerHTML || '').matchAll(/\/i\/u\/(?:[^/"'\s]+\/)?([0-9a-f]{32}\.\w+)/gi)) {
+            if (!out.includes(m[1])) out.push(m[1]);
+          }
+        }
+        if (!data.gdiag) {
+          data.gdiag = {
+            url: res.url.replace(location.origin, ''), status: res.status, found: out.length,
+            links: doc.querySelectorAll('a[href*="/+images/"]').length, imgs: doc.querySelectorAll('img').length,
+          };
+        }
         return out.slice(0, 40);
       };
       data.galleries = {};

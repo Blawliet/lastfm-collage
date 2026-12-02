@@ -490,8 +490,12 @@ async function openPicker(it) {
     const discography = best ? await artistAlbums(best.id) : [];
     const galleryRaw = dataset?.galleries?.[norm(artistName)];
     const gallery = (galleryRaw || []).map((h, i) => ({ name: `Last.fm ${i + 1}`, url: `https://lastfm.freetls.fastly.net/i/u/${h}` }));
-    const galleryNote = mode() === 'import' && !galleryRaw
-      ? '<p class="hint">Importe de novo com o favorito atualizado para ver a galeria do Last.fm deste artista.</p>' : '';
+    let galleryNote = '';
+    if (mode() === 'import' && !galleryRaw) {
+      galleryNote = '<p class="hint">Importe de novo com o favorito atualizado para ver a galeria do Last.fm deste artista.</p>';
+    } else if (mode() === 'import' && !galleryRaw.length) {
+      galleryNote = `<p class="hint">A galeria do Last.fm veio vazia. Diagnóstico para enviar ao suporte: <code>${escapeHTML(JSON.stringify(dataset.gdiag || {}))}</code></p>`;
+    }
     if (current !== it) return;
 
     const ownOptions = [
