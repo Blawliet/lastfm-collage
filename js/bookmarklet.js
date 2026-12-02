@@ -16,10 +16,14 @@ export function scraper(SITE) {
     const say = (t) => { box.textContent = t; };
     document.body.appendChild(box);
 
-    const fromPath = (location.pathname.match(/^\/user\/([^/?#]+)/) || [])[1];
+    // Aceita endereços com idioma, como /pt/user/nome.
+    const fromPath = (location.pathname.match(/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?user\/([^/?#]+)/i) || [])[1];
+    let saved = '';
+    try { saved = localStorage.getItem('scrobble-grid-user') || ''; } catch { /* sem armazenamento */ }
     let user = fromPath ? decodeURIComponent(fromPath) : '';
-    if (!user) user = (prompt('Seu usuário do Last.fm:') || '').trim();
+    if (!user) user = (prompt('Seu usuário do Last.fm:', saved) || '').trim();
     if (!user) { box.remove(); return; }
+    try { localStorage.setItem('scrobble-grid-user', user); } catch { /* sem armazenamento */ }
 
     const y = new Date().getFullYear();
     const periods = [
