@@ -56,10 +56,35 @@ export function scraper(SITE) {
       }).filter((x) => x[0]);
     };
 
+    // Mesmo idioma da página atual (/pt/...), para evitar redirecionamentos.
+    const lang = (location.pathname.match(/^\/([a-z]{2}(?:-[a-z]{2})?)\//i) || [])[1];
+    const prefix = lang && lang !== 'user' && lang !== 'music' ? `/${lang}` : '';
+    const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+    // Pede uma página com calma: pausa entre pedidos e novas tentativas se o Last.fm recusar.
+    let last = 0;
+    const get = async (path, tries = 4) => {
+      let res;
+      for (let attempt = 0; attempt < tries; attempt++) {
+        const gap = 700 - (Date.now() - last);
+        if (gap > 0) await wait(gap);
+        last = Date.now();
+        try {
+          res = await fetch(path, { credentials: 'include', cache: 'no-store' });
+        } catch {
+          res = { ok: false, status: 'sem conexão' };
+        }
+        if (res.ok || res.status === 404 || attempt === tries - 1) return res;
+        say(`O Last.fm pediu uma pausa (${res.status}). Tentando de novo…`);
+        await wait(2500 * (attempt + 1));
+      }
+      return res;
+    };
+
     const page = async (kind, query, n) => {
-      const res = await fetch(`/user/${encodeURIComponent(user)}/library/${kind}?${query}&page=${n}`, { credentials: 'include' });
+      const path = `${prefix}/user/${encodeURIComponent(user)}/library/${kind}?${query}&page=${n}`;
+      const res = await get(path);
       if (res.status === 404) throw new Error(`Usuário não encontrado: ${user}`);
-      if (!res.ok) throw new Error(`O Last.fm respondeu com erro ${res.status}.`);
+      if (!res.ok) throw new Error(`O Last.fm recusou a leitura (código ${res.status}) em ${path}. Espere alguns minutos e tente de novo.`);
       return parse(await res.text(), kind);
     };
 
@@ -88,8 +113,8 @@ export function scraper(SITE) {
         if (a[1] && targets.size < 45 && !targets.has(norm(a[1]))) targets.set(norm(a[1]), toHref(a[1]));
       });
       const gallery = async (href) => {
-        const res = await fetch(`${href}/+images`, { credentials: 'include' });
-        if (!res.ok) { data.gdiag = data.gdiag || { url: href, status: res.status }; return []; }
+        const res = await get(`${prefix}${href}/+images`, 2);
+        if (!res.ok) { data.gdiag = data.gdiag || { url: href, status: res.status }; queue.length = 0; return []; }
         const html = await res.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         // 1) Extensão de cada imagem citada em qualquer atributo (src, data-src, srcset...).
@@ -128,7 +153,7 @@ export function scraper(SITE) {
           say(`Buscando galerias de fotos… ${++done} de ${targets.size}`);
         }
       };
-      await Promise.all([worker(), worker(), worker()]);
+      await worker();
 
       if (!data.albums.length && !data.artists.length) {
         say('Não encontrei nenhum scrobble nesse período. Se você tem scrobbles nele, o Last.fm pode ter mudado o layout: avise quem fez o site.');
@@ -139,7 +164,7 @@ export function scraper(SITE) {
       location.href = `${SITE}#import=${encodeURIComponent(JSON.stringify(data))}`;
     } catch (err) {
       say(`Erro: ${err.message}`);
-      setTimeout(() => box.remove(), 9000);
+      setTimeout(() => box.remove(), 20000);
     }
   };
   run();
