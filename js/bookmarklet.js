@@ -145,8 +145,15 @@ export function scraper(SITE) {
   run();
 }
 
+// Favorito curto: só injeta o script do site. Endereços longos (o código inteiro)
+// são cortados ou ignorados pelo Chrome no celular.
 export function bookmarkletHref(site) {
-  return `javascript:${encodeURIComponent(`(${scraper.toString()})(${JSON.stringify(site)});void 0`)}`;
+  const src = `${site.replace(/\/?$/, '/')}js/run.js`;
+  const code = `(function(){var s=document.createElement('script');s.type='module';`
+    + `s.src=${JSON.stringify(src)}+'?v='+Date.now();`
+    + `s.onerror=function(){alert('Não consegui carregar o Scrobble Grid. Verifique a internet e tente de novo.')};`
+    + `document.body.appendChild(s)})();void 0`;
+  return `javascript:${code}`;
 }
 
 export function consoleCode(site) {
