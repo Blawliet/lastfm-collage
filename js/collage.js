@@ -98,7 +98,7 @@ function drawGrid(ctx, items, images, opts, ox, oy, S) {
       const label = String(item.position);
       const w = ctx.measureText(label).width + base * 0.8;
       const h = base * 1.45;
-      ctx.fillStyle = 'rgba(0,0,0,0.62)';
+      ctx.fillStyle = opts.rankColor || 'rgba(0,0,0,0.62)';
       ctx.beginPath();
       ctx.roundRect(x + pad * 0.7, y + pad * 0.7, w, h, h / 2);
       ctx.fill();
@@ -150,12 +150,15 @@ export async function renderCollage(items, opts) {
   return canvas;
 }
 
-// Story do Instagram: 1080 × 1920. O topo e a base (cerca de 250 px) ficam
-// cobertos pela interface do Instagram, então o conteúdo fica no meio.
-export const STORY = { w: 1080, h: 1920, margin: 60 };
+// Story do Instagram: 1080 × 1920. O topo (~250 px) e a base (~250 px) ficam
+// cobertos pela interface do Instagram, então título e grid ficam no meio.
+export const STORY = { w: 1080, h: 1920 };
+
+// Paleta inspirada no Last.fm: vermelho, preto e branco.
+const LFM = { red: '#d51007', deep: '#8a0a04', ink: '#111111', white: '#ffffff' };
 
 export async function renderStory(items, opts, meta) {
-  const { w: W, h: H, margin } = STORY;
+  const { w: W, h: H } = STORY;
   const scale = 2; // desenha em 2x e reduz no fim para textos mais nítidos
   const canvas = document.createElement('canvas');
   canvas.width = W * scale;
@@ -164,62 +167,51 @@ export async function renderStory(items, opts, meta) {
   ctx.scale(scale, scale);
   await loadFonts(40);
 
-  const gridSize = W - margin * 2;
+  const gridSize = W; // grid de ponta a ponta: o destaque é das capas
   const S = gridSize / opts.n;
   const images = await loadAll(items, S * scale);
 
-  // Fundo: a primeira capa bem desfocada (reduzir e ampliar funciona em todo navegador).
-  ctx.fillStyle = '#0e0e10';
-  ctx.fillRect(0, 0, W, H);
-  const hero = images.find(Boolean);
-  if (hero) {
-    const tiny = document.createElement('canvas');
-    tiny.width = 18;
-    tiny.height = 32;
-    const t = tiny.getContext('2d');
-    drawCoverRect(t, hero, 0, 0, 18, 32);
-    ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(tiny, -40, -40, W + 80, H + 80);
-    ctx.restore();
-  }
-  const shade = ctx.createLinearGradient(0, 0, 0, H);
-  shade.addColorStop(0, 'rgba(8,8,10,0.55)');
-  shade.addColorStop(0.5, 'rgba(8,8,10,0.72)');
-  shade.addColorStop(1, 'rgba(8,8,10,0.85)');
-  ctx.fillStyle = shade;
+  // Fundo vermelho com leve profundidade.
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, LFM.red);
+  bg.addColorStop(1, LFM.deep);
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  const gridTop = Math.round((H - gridSize) / 2) + 30;
+  const gridTop = 600;
+  const gridBottom = gridTop + gridSize;
+  const left = 64;
 
   // Cabeçalho
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#d9ff4a';
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
   ctx.font = '800 30px Inter, sans-serif';
-  ctx.letterSpacing = '4px';
-  ctx.fillText(meta.eyebrow.toUpperCase(), margin, gridTop - 160);
+  ctx.letterSpacing = '5px';
+  ctx.fillText(meta.eyebrow.toUpperCase(), left, 330);
   ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#f2f1ec';
-  let titleSize = 118;
-  ctx.font = `italic 400 ${titleSize}px "Instrument Serif", serif`;
-  while (ctx.measureText(meta.title).width > gridSize && titleSize > 60) {
-    titleSize -= 4;
-    ctx.font = `italic 400 ${titleSize}px "Instrument Serif", serif`;
-  }
-  ctx.fillText(meta.title, margin - 4, gridTop - 40);
 
-  // Capas pequenas no Story: textos maiores para continuarem legíveis no celular.
-  drawGrid(ctx, items, images, { ...opts, textScale: opts.n >= 7 ? 1.25 : 1.5 }, margin, gridTop, S);
+  let titleSize = 150;
+  const setTitle = () => { ctx.font = `800 ${titleSize}px Inter, sans-serif`; ctx.letterSpacing = `${-titleSize * 0.045}px`; };
+  setTitle();
+  while (ctx.measureText(meta.title).width > W - left * 2 && titleSize > 70) { titleSize -= 4; setTitle(); }
+  ctx.fillStyle = LFM.white;
+  ctx.fillText(meta.title, left - 6, 330 + titleSize * 0.95);
+  ctx.letterSpacing = '0px';
 
-  // Rodapé
-  ctx.fillStyle = 'rgba(242,241,236,0.85)';
-  ctx.font = '500 32px Inter, sans-serif';
-  ctx.fillText(fit(ctx, meta.footer, gridSize), margin, gridTop + gridSize + 64);
-  ctx.fillStyle = 'rgba(242,241,236,0.5)';
-  ctx.font = '500 26px Inter, sans-serif';
-  ctx.fillText(meta.credit, margin, gridTop + gridSize + 108);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.font = '600 32px Inter, sans-serif';
+  ctx.fillText(fit(ctx, meta.footer, W - left * 2), left, gridTop - 40);
+
+  // Grid sobre uma faixa preta (aparece só onde faltar capa).
+  ctx.fillStyle = LFM.ink;
+  ctx.fillRect(0, gridTop, W, gridSize);
+  const textScale = opts.n <= 3 ? 1.15 : opts.n <= 5 ? 1.3 : 1.2;
+  drawGrid(ctx, items, images, { ...opts, textScale, rankColor: LFM.red }, 0, gridTop, S);
+
+  // Assinatura
+  ctx.fillStyle = LFM.white;
+  ctx.font = '700 30px Inter, sans-serif';
+  ctx.fillText(meta.credit, left, gridBottom + 70);
 
   // Reduz para 1080 × 1920, o tamanho nativo do Story.
   const out = document.createElement('canvas');
@@ -229,9 +221,4 @@ export async function renderStory(items, opts, meta) {
   o.imageSmoothingQuality = 'high';
   o.drawImage(canvas, 0, 0, W, H);
   return out;
-}
-
-function drawCoverRect(ctx, img, x, y, w, h) {
-  const r = Math.max(w / img.width, h / img.height);
-  ctx.drawImage(img, x + (w - img.width * r) / 2, y + (h - img.height * r) / 2, img.width * r, img.height * r);
 }

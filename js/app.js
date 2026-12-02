@@ -594,7 +594,7 @@ function storyMeta(v) {
   return {
     eyebrow: `Top ${v.length} ${KIND_LABEL[prefs.kind]}`,
     title: prefs.storyTitle?.trim() || defaultTitle(),
-    footer: `${total.toLocaleString('pt-BR')} scrobbles · ${dataPeriod()}`,
+    footer: `${total.toLocaleString('pt-BR')} scrobbles nesses ${v.length} ${KIND_LABEL[prefs.kind]}`,
     credit: user ? `last.fm/user/${user}` : 'Scrobble Grid',
   };
 }
