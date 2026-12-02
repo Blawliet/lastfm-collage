@@ -188,6 +188,16 @@ bm.addEventListener('click', (e) => {
 });
 $('#open-import').addEventListener('click', () => importDialog.showModal());
 $('#import-close').addEventListener('click', () => importDialog.close());
+if (matchMedia('(pointer: coarse)').matches) $('#mobile-steps').open = true;
+$('#copy-bookmark').addEventListener('click', async (e) => {
+  try {
+    await navigator.clipboard.writeText(bookmarkletHref(siteUrl));
+    e.target.textContent = 'Copiado!';
+  } catch {
+    prompt('Copie o texto abaixo:', bookmarkletHref(siteUrl));
+  }
+  setTimeout(() => { e.target.textContent = 'Copiar favorito'; }, 2500);
+});
 $('#copy-code').addEventListener('click', async (e) => {
   try {
     await navigator.clipboard.writeText(consoleCode(siteUrl));
