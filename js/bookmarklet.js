@@ -45,7 +45,10 @@ export function scraper(SITE) {
         const artist = kind === 'artists' ? '' : (t('.chartlist-artist a') || t('.chartlist-artist'));
         const img = r.querySelector('.chartlist-image img, img')?.getAttribute('src') || '';
         const count = t('.chartlist-count-bar-value') || t('[class*="count-bar-value"]') || t('[class*="count"]');
-        return [name, artist, Number(count.replace(/\D/g, '')) || 0, img];
+        const row = [name, artist, Number(count.replace(/\D/g, '')) || 0, img];
+        const href = r.querySelector('.chartlist-name a')?.getAttribute('href') || '';
+        if (kind === 'artists' && href.startsWith('/music/')) row.push(href);
+        return row;
       }).filter((x) => x[0]);
     };
 
@@ -72,6 +75,39 @@ export function scraper(SITE) {
         if (list.length >= 50) list = list.concat(await page(kind, query, 2));
         data[kind] = list.slice(0, 100);
       }
+      // Galeria de fotos dos artistas mais ouvidos (página /+images de cada um).
+      const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+      const toHref = (n) => `/music/${encodeURIComponent(n).replace(/%20/g, '+')}`;
+      const targets = new Map();
+      data.artists.slice(0, 30).forEach((a) => targets.set(norm(a[0]), a[4] || toHref(a[0])));
+      [...data.albums.slice(0, 25), ...data.tracks.slice(0, 25)].forEach((a) => {
+        if (a[1] && targets.size < 45 && !targets.has(norm(a[1]))) targets.set(norm(a[1]), toHref(a[1]));
+      });
+      const gallery = async (href) => {
+        const res = await fetch(`${href}/+images`, { credentials: 'include' });
+        if (!res.ok) return [];
+        const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        let imgs = [...doc.querySelectorAll('a[href*="/+images/"] img')];
+        if (!imgs.length) imgs = [...doc.querySelectorAll('.image-list img, [class*="image-list"] img')];
+        const out = [];
+        imgs.forEach((im) => {
+          const m = (im.getAttribute('src') || im.getAttribute('data-src') || '').match(/\/i\/u\/(?:[^/]+\/)?([0-9a-f]{32}\.\w+)/);
+          if (m && !out.includes(m[1])) out.push(m[1]);
+        });
+        return out.slice(0, 40);
+      };
+      data.galleries = {};
+      const queue = [...targets.entries()];
+      let done = 0;
+      const worker = async () => {
+        while (queue.length) {
+          const [key, href] = queue.shift();
+          try { data.galleries[key] = await gallery(href); } catch { /* segue */ }
+          say(`Buscando galerias de fotos… ${++done} de ${targets.size}`);
+        }
+      };
+      await Promise.all([worker(), worker(), worker()]);
+
       if (!data.albums.length && !data.artists.length) {
         say('Não encontrei nenhum scrobble nesse período. Se você tem scrobbles nele, o Last.fm pode ter mudado o layout: avise quem fez o site.');
         setTimeout(() => box.remove(), 9000);

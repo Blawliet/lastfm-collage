@@ -1,7 +1,7 @@
 import { getTop, fromImport } from './lastfm.js';
 import { bookmarkletHref, consoleCode } from './bookmarklet.js';
 import {
-  defaultImage, searchArtists, bestArtist, artistAlbums, searchAlbums, searchTracks,
+  defaultImage, searchArtists, artistAlbums, searchAlbums, searchTracks, norm,
 } from './deezer.js';
 import { proxied, renderCollage, textLines } from './collage.js';
 
@@ -484,19 +484,26 @@ async function openPicker(it) {
         : it.kind === 'tracks' ? searchTracks(it.artist, it.name) : Promise.resolve([]),
       searchArtists(artistName, 10),
     ]);
-    const best = bestArtist(artists, artistName);
+    // Só aceita resultados do Deezer com o nome exato do artista.
+    const exact = artists.filter((a) => norm(a.name) === norm(artistName));
+    const best = exact[0] || null;
     const discography = best ? await artistAlbums(best.id) : [];
+    const galleryRaw = dataset?.galleries?.[norm(artistName)];
+    const gallery = (galleryRaw || []).map((h, i) => ({ name: `Last.fm ${i + 1}`, url: `https://lastfm.freetls.fastly.net/i/u/${h}` }));
+    const galleryNote = mode() === 'import' && !galleryRaw
+      ? '<p class="hint">Importe de novo com o favorito atualizado para ver a galeria do Last.fm deste artista.</p>' : '';
     if (current !== it) return;
 
     const ownOptions = [
       ...(it.lfmImage ? [{ name: 'Last.fm', url: it.lfmImage }] : []),
       ...own,
     ];
-    const artistPhotos = artists.map((a) => ({ name: a.name, url: a.url }));
+    const artistPhotos = exact.map((a) => ({ name: 'Deezer', url: a.url }));
+    const photos = [...(it.kind === 'artists' ? ownOptions : []), ...gallery, ...artistPhotos];
     const html = it.kind === 'artists'
-      ? section('Fotos do artista', [...ownOptions, ...artistPhotos]) + section('Capas da discografia', discography)
+      ? section('Fotos do artista', photos) + galleryNote + section('Capas da discografia', discography)
       : section(it.kind === 'albums' ? 'Capas deste álbum' : 'Capas desta música', ownOptions)
-        + section('Fotos do artista', artistPhotos)
+        + section('Fotos do artista', photos)
         + section('Outras capas do artista', discography);
     body.innerHTML = html || '<p class="loading-text">Nada encontrado no Deezer. Cole um link ou envie um arquivo abaixo.</p>';
   } catch (err) {
