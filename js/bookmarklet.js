@@ -84,7 +84,7 @@ export function scraper(SITE) {
       const path = `${prefix}/user/${encodeURIComponent(user)}/library/${kind}?${query}&page=${n}`;
       const res = await get(path);
       if (res.status === 404) throw new Error(`Usuário não encontrado: ${user}`);
-      if (!res.ok) throw new Error(`O Last.fm recusou a leitura (código ${res.status}) em ${path}. Espere alguns minutos e tente de novo.`);
+      if (!res.ok) throw new Error(`O Last.fm recusou a leitura (código ${res.status}) em ${path}. Confira se você está logado no last.fm (fora da aba anônima) e tente de novo.`);
       return parse(await res.text(), kind);
     };
 
