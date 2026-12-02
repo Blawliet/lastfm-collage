@@ -10,6 +10,7 @@ Gerador de collages com os álbuns, artistas e músicas mais ouvidos no Last.fm.
 - Nome, artista, scrobbles e posição no ranking, cada um com liga/desliga
 - Clique em qualquer capa para escolher outra imagem: fotos do artista, capas do álbum e da discografia, link próprio ou arquivo do computador
 - Arraste as capas para trocar de lugar
+- Modo **Ajustar enquadramento**: arraste a foto dentro do quadrado e dê zoom (rodinha do mouse ou + e −); dois cliques voltam ao padrão
 - Remova itens da collage e o próximo do ranking entra no lugar
 - Exporta PNG em 300, 500 ou 700 px por capa
 - Escolhas de imagem ficam lembradas no navegador

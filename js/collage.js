@@ -5,7 +5,9 @@ const PROXY = 'https://wsrv.nl/';
 // O proxy recorta em quadrado e adiciona CORS, o que permite exportar o canvas.
 export function proxied(url, size) {
   if (!url || url.startsWith('data:') || url.startsWith('blob:')) return url;
-  const params = new URLSearchParams({ url, w: size, h: size, fit: 'cover', a: 'attention', output: 'jpg', q: '90' });
+  // fit=outside mantém a proporção original (o menor lado fica com `size`);
+  // o enquadramento é feito depois, na prévia e no canvas, com a mesma conta.
+  const params = new URLSearchParams({ url, w: size, h: size, fit: 'outside', output: 'jpg', q: '90' });
   return `${PROXY}?${params}`;
 }
 
@@ -27,11 +29,17 @@ async function loadAny(url, size) {
   return null;
 }
 
-function drawCover(ctx, img, x, y, s) {
-  const r = Math.max(s / img.width, s / img.height);
+// Mesma conta do CSS: object-fit: cover + object-position: fx fy + scale(z) com origem em fx fy.
+function drawCover(ctx, img, x, y, s, frame = { x: 0.5, y: 0.5, z: 1 }) {
+  const r = Math.max(s / img.width, s / img.height) * frame.z;
   const w = img.width * r;
   const h = img.height * r;
-  ctx.drawImage(img, x + (s - w) / 2, y + (s - h) / 2, w, h);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, s, s);
+  ctx.clip();
+  ctx.drawImage(img, x + frame.x * (s - w), y + frame.y * (s - h), w, h);
+  ctx.restore();
 }
 
 function fit(ctx, text, max) {
@@ -64,7 +72,7 @@ export async function renderCollage(items, opts) {
     document.fonts.load(`800 ${S * 0.06}px Inter`),
   ]).catch(() => {});
 
-  const images = await Promise.all(items.map((it) => loadAny(it.image, S)));
+  const images = await Promise.all(items.map((it) => loadAny(it.image, Math.min(2400, Math.round(S * (it.frame?.z || 1))))));
 
   items.forEach((item, i) => {
     const x = (i % n) * S;
@@ -72,7 +80,7 @@ export async function renderCollage(items, opts) {
     const img = images[i];
 
     if (img) {
-      drawCover(ctx, img, x, y, S);
+      drawCover(ctx, img, x, y, S, item.frame);
     } else {
       ctx.fillStyle = '#1d1d1f';
       ctx.fillRect(x, y, S, S);

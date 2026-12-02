@@ -86,6 +86,32 @@ bindToggle('#show-name', 'showName');
 bindToggle('#show-artist', 'showArtist');
 bindToggle('#show-plays', 'showPlays');
 bindToggle('#show-rank', 'showRank');
+
+// ---------- Enquadramento ----------
+const framing = store.get('sg:framing', {});
+const saveFraming = () => store.set('sg:framing', framing);
+const defaultFrame = (it) => ({ x: 0.5, y: it.kind === 'artists' ? 0.3 : 0.5, z: 1 });
+function getFrame(it) {
+  const f = framing[it.id];
+  return f && f.url === it.image ? { x: f.x, y: f.y, z: f.z } : defaultFrame(it);
+}
+function setFrame(it, f) {
+  framing[it.id] = { url: it.image, x: f.x, y: f.y, z: f.z };
+  saveFraming();
+}
+const frameStyle = (f) => {
+  const pos = `${(f.x * 100).toFixed(2)}% ${(f.y * 100).toFixed(2)}%`;
+  return `object-position:${pos};transform-origin:${pos};transform:scale(${f.z})`;
+};
+
+let adjusting = false;
+const adjustBtn = $('#adjust');
+adjustBtn.addEventListener('click', () => {
+  adjusting = !adjusting;
+  adjustBtn.setAttribute('aria-pressed', String(adjusting));
+  adjustBtn.textContent = adjusting ? 'Concluir ajuste' : 'Ajustar enquadramento';
+  renderGrid();
+});
 updateArtistToggle();
 
 const gridInput = $('#grid');
@@ -286,11 +312,12 @@ function tileHTML(it) {
     `<span class="line" style="--s:${l.scale};--a:${l.alpha};--w:${l.weight}">${escapeHTML(l.text)}</span>`
   )).join('');
   const img = it.image
-    ? `<img src="${escapeAttr(proxied(it.image, 400))}" alt="" loading="lazy" draggable="false">`
+    ? `<img src="${escapeAttr(proxied(it.image, 600))}" alt="" loading="lazy" draggable="false" style="${frameStyle(getFrame(it))}">`
     : `<span class="placeholder${it.resolving || !it.image ? ' loading' : ''}">${escapeHTML(it.name.slice(0, 1).toUpperCase())}</span>`;
   return `${img}
     ${prefs.showRank ? `<span class="rank">${it.position}</span>` : ''}
-    ${lines ? `<span class="caption">${lines}</span>` : ''}`;
+    ${lines ? `<span class="caption">${lines}</span>` : ''}
+    ${adjusting && it.image ? '<span class="zoom-ctl"><span role="button" data-z="out" aria-label="Diminuir zoom">−</span><span role="button" data-z="in" aria-label="Aumentar zoom">+</span></span>' : ''}`;
 }
 
 function renderGrid() {
@@ -303,12 +330,16 @@ function renderGrid() {
     el.type = 'button';
     el.className = 'tile';
     el.dataset.id = it.id;
-    el.draggable = true;
+    el.draggable = !adjusting;
     el.setAttribute('aria-label', `${it.name}${it.artist ? `, ${it.artist}` : ''}. Trocar imagem`);
     el.innerHTML = tileHTML(it);
     grid.appendChild(el);
   });
   $('#tip').hidden = !v.length;
+  grid.classList.toggle('adjusting', adjusting);
+  $('#tip').textContent = adjusting
+    ? 'Arraste a foto dentro do quadrado. Zoom com a rodinha do mouse ou com + e −. Dois cliques voltam ao padrão.'
+    : 'Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.';
   $('#download').disabled = !v.length;
 }
 
@@ -318,6 +349,7 @@ function updateTile(it) {
 }
 
 grid.addEventListener('click', (e) => {
+  if (adjusting) return;
   const el = e.target.closest('.tile');
   if (el) openPicker(items.find((i) => i.id === el.dataset.id));
 });
@@ -347,6 +379,77 @@ grid.addEventListener('drop', (e) => {
   const b = items.findIndex((i) => i.id === el.dataset.id);
   [items[a], items[b]] = [items[b], items[a]];
   renderGrid();
+});
+
+// ---------- Ajuste de enquadramento (arrastar e zoom) ----------
+const itemOf = (el) => items.find((i) => i.id === el.dataset.id);
+function applyFrame(el, f) {
+  const img = el.querySelector('img');
+  if (img) img.style.cssText = frameStyle(f);
+}
+function zoomTile(el, factor) {
+  const it = itemOf(el);
+  if (!it?.image) return;
+  const f = getFrame(it);
+  f.z = Math.min(4, Math.max(1, f.z * factor));
+  setFrame(it, f);
+  applyFrame(el, f);
+}
+
+let pan = null;
+grid.addEventListener('pointerdown', (e) => {
+  if (!adjusting || e.target.closest('[data-z]')) return;
+  const el = e.target.closest('.tile');
+  const img = el?.querySelector('img');
+  if (!img || !img.naturalWidth) return;
+  e.preventDefault();
+  el.setPointerCapture(e.pointerId);
+  const it = itemOf(el);
+  pan = { el, it, sx: e.clientX, sy: e.clientY, f: getFrame(it), img };
+  el.classList.add('panning');
+});
+grid.addEventListener('pointermove', (e) => {
+  if (!pan) return;
+  const { el, f, img } = pan;
+  const T = el.clientWidth;
+  const r = Math.max(T / img.naturalWidth, T / img.naturalHeight) * f.z;
+  // Quanto a imagem sobra além do quadrado em cada eixo (em px da prévia).
+  const overX = img.naturalWidth * r - T;
+  const overY = img.naturalHeight * r - T;
+  const nf = { ...f };
+  if (overX > 0.5) nf.x = Math.min(1, Math.max(0, f.x - (e.clientX - pan.sx) / overX));
+  if (overY > 0.5) nf.y = Math.min(1, Math.max(0, f.y - (e.clientY - pan.sy) / overY));
+  pan.next = nf;
+  applyFrame(el, nf);
+});
+const endPan = () => {
+  if (!pan) return;
+  if (pan.next) setFrame(pan.it, pan.next);
+  pan.el.classList.remove('panning');
+  pan = null;
+};
+grid.addEventListener('pointerup', endPan);
+grid.addEventListener('pointercancel', endPan);
+grid.addEventListener('wheel', (e) => {
+  if (!adjusting) return;
+  const el = e.target.closest('.tile');
+  if (!el) return;
+  e.preventDefault();
+  zoomTile(el, Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+grid.addEventListener('click', (e) => {
+  const z = e.target.closest('[data-z]');
+  if (!adjusting || !z) return;
+  zoomTile(z.closest('.tile'), z.dataset.z === 'in' ? 1.15 : 1 / 1.15);
+});
+grid.addEventListener('dblclick', (e) => {
+  if (!adjusting || e.target.closest('[data-z]')) return;
+  const el = e.target.closest('.tile');
+  const it = el && itemOf(el);
+  if (!it) return;
+  delete framing[it.id];
+  saveFraming();
+  applyFrame(el, getFrame(it));
 });
 
 // ---------- Seletor de imagem ----------
@@ -460,7 +563,7 @@ async function download() {
   btn.disabled = true;
   btn.textContent = 'Gerando…';
   try {
-    const canvas = await renderCollage(v, { ...prefs, n: prefs.n });
+    const canvas = await renderCollage(v.map((it) => ({ ...it, frame: getFrame(it) })), { ...prefs, n: prefs.n });
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
