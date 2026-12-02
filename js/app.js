@@ -1,4 +1,5 @@
-import { getTop } from './lastfm.js';
+import { getTop, fromImport } from './lastfm.js';
+import { bookmarkletHref, consoleCode } from './bookmarklet.js';
 import {
   defaultImage, searchArtists, bestArtist, artistAlbums, searchAlbums, searchTracks,
 } from './deezer.js';
@@ -25,6 +26,12 @@ const prefs = Object.assign({
 const overrides = store.get('sg:overrides', {});
 const savePrefs = () => store.set('sg:prefs', prefs);
 const saveOverrides = () => store.set('sg:overrides', overrides);
+
+// Dados importados pelo favorito.
+let dataset = store.get('sg:dataset', null);
+const mode = () => (prefs.user && prefs.key ? 'api' : 'import');
+const dataUser = () => (mode() === 'api' ? prefs.user : dataset?.user || '');
+const dataPeriod = () => (mode() === 'api' ? PERIOD_LABEL[prefs.period] : dataset?.label || '');
 
 const PERIOD_LABEL = {
   '7day': '7 dias', '1month': '1 mês', '3month': '3 meses',
@@ -73,7 +80,7 @@ function updateArtistToggle() {
   $('#show-artist').disabled = prefs.kind === 'artists';
 }
 
-bindRadio('#kind', 'kind', () => { updateArtistToggle(); if (items.length) load(); });
+bindRadio('#kind', 'kind', () => { updateArtistToggle(); load(); });
 bindRadio('#period', 'period', () => { if (items.length) load(); });
 bindToggle('#show-name', 'showName');
 bindToggle('#show-artist', 'showArtist');
@@ -93,7 +100,7 @@ gridInput.addEventListener('input', () => {
 });
 gridInput.addEventListener('change', () => {
   savePrefs();
-  if (items.length && items.filter((i) => !i.hidden).length < prefs.n * prefs.n) load();
+  if (mode() === 'api' && items.length && items.filter((i) => !i.hidden).length < prefs.n * prefs.n) load();
   else resolveImages();
 });
 
@@ -119,10 +126,65 @@ settings.addEventListener('close', () => {
   prefs.key = $('#cfg-key').value.trim();
   savePrefs();
   updateUserLabel();
+  updateSourceUI();
   load(true);
 });
-function updateUserLabel() { $('#user-label').textContent = prefs.user || 'Configurar'; }
+function updateUserLabel() { $('#user-label').textContent = mode() === 'api' ? `API: ${prefs.user}` : 'Modo API'; }
 updateUserLabel();
+
+function updateSourceUI() {
+  const api = mode() === 'api';
+  $('#period-section').hidden = !api;
+  $('#fetch').hidden = !api;
+  $('#open-import').hidden = api;
+  const info = $('#source-info');
+  if (api) {
+    info.innerHTML = `Usando a API do Last.fm como <strong>${escapeHTML(prefs.user)}</strong>.`;
+  } else if (dataset) {
+    const when = new Date(dataset.at).toLocaleDateString('pt-BR');
+    info.innerHTML = `<strong>${escapeHTML(dataset.user)}</strong> · ${escapeHTML(dataset.label)}<br><span class="hint">Importado em ${when}</span>`;
+    $('#open-import').textContent = 'Importar de novo';
+  } else {
+    info.textContent = 'Nenhum dado importado ainda.';
+    $('#open-import').textContent = 'Importar do Last.fm';
+  }
+}
+
+// ---------- Importação ----------
+const importDialog = $('#import');
+const siteUrl = location.origin + location.pathname.replace(/index\.html$/, '');
+const bm = $('#bookmarklet');
+bm.href = bookmarkletHref(siteUrl);
+bm.addEventListener('click', (e) => {
+  e.preventDefault();
+  alert('Arraste este botão para a barra de favoritos e clique nele quando estiver no last.fm.');
+});
+$('#open-import').addEventListener('click', () => importDialog.showModal());
+$('#import-close').addEventListener('click', () => importDialog.close());
+$('#copy-code').addEventListener('click', async (e) => {
+  try {
+    await navigator.clipboard.writeText(consoleCode(siteUrl));
+    e.target.textContent = 'Copiado!';
+  } catch {
+    e.target.textContent = 'Não deu para copiar';
+  }
+  setTimeout(() => { e.target.textContent = 'Copiar código'; }, 2500);
+});
+
+function readHashImport() {
+  const m = location.hash.match(/^#import=(.+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const data = JSON.parse(decodeURIComponent(m[1]));
+    if (!data?.user || !Array.isArray(data.albums)) throw new Error();
+    dataset = data;
+    store.set('sg:dataset', dataset);
+    loadedFor = '';
+  } catch {
+    status('Não consegui ler os dados importados. Tente importar de novo.', true);
+  }
+}
 
 // ---------- Status ----------
 function status(html, isError = false) {
@@ -132,9 +194,31 @@ function status(html, isError = false) {
 }
 
 // ---------- Busca ----------
+function applyList(list, key) {
+  // Mantém ordem/remoções feitas antes, se for o mesmo recorte.
+  const previous = key === loadedFor ? new Map(items.map((i) => [i.id, i])) : new Map();
+  items = list.map((it) => {
+    const old = previous.get(it.id);
+    return old ? { ...it, image: old.image, hidden: old.hidden } : it;
+  });
+  loadedFor = key;
+}
+
 async function load(force = false) {
-  if (!prefs.user || !prefs.key) { openSettings(); return; }
   const needed = prefs.n * prefs.n;
+  if (mode() === 'import') {
+    if (!dataset) { status('Clique em <strong>Importar do Last.fm</strong> para começar.'); return; }
+    token++;
+    applyList(fromImport(dataset, prefs.kind), `import|${dataset.at}|${prefs.kind}`);
+    if (!items.length) {
+      status(`Nenhum item de ${KIND_LABEL[prefs.kind]} nos dados importados.`, true);
+      renderGrid();
+      return;
+    }
+    renderGrid();
+    await resolveImages();
+    return;
+  }
   const key = `${prefs.user}|${prefs.kind}|${prefs.period}`;
   if (!force && key === loadedFor && items.filter((i) => !i.hidden).length >= needed) {
     renderGrid();
@@ -149,13 +233,7 @@ async function load(force = false) {
       user: prefs.user, key: prefs.key, period: prefs.period, limit: Math.min(needed + EXTRA, 200),
     });
     if (my !== token) return;
-    // Mantém ordem/remoções feitas antes, se for o mesmo recorte.
-    const previous = key === loadedFor ? new Map(items.map((i) => [i.id, i])) : new Map();
-    items = list.map((it) => {
-      const old = previous.get(it.id);
-      return old ? { ...it, image: old.image, hidden: old.hidden } : it;
-    });
-    loadedFor = key;
+    applyList(list, key);
     if (!items.length) {
       status(`Nenhum scrobble em ${PERIOD_LABEL[prefs.period]}. Tente outro período.`, true);
       renderGrid();
@@ -194,8 +272,8 @@ async function resolveImages() {
 function readyStatus() {
   const v = visible();
   const missing = v.length < prefs.n * prefs.n
-    ? ` Só existem ${v.length} ${KIND_LABEL[prefs.kind]} nesse período.` : '';
-  status(`<strong>${prefs.user}</strong> · ${KIND_LABEL[prefs.kind]} · ${PERIOD_LABEL[prefs.period]}.${missing}`);
+    ? ` Só existem ${v.length} ${KIND_LABEL[prefs.kind]} nesse período, diminua o grid.` : '';
+  status(`<strong>${escapeHTML(dataUser())}</strong> · ${KIND_LABEL[prefs.kind]} · ${escapeHTML(dataPeriod())}.${missing}`);
   $('#download').disabled = !v.length;
 }
 
@@ -313,7 +391,7 @@ async function openPicker(it) {
     ];
     const artistPhotos = artists.map((a) => ({ name: a.name, url: a.url }));
     const html = it.kind === 'artists'
-      ? section('Fotos do artista', artistPhotos) + section('Capas da discografia', discography)
+      ? section('Fotos do artista', [...ownOptions, ...artistPhotos]) + section('Capas da discografia', discography)
       : section(it.kind === 'albums' ? 'Capas deste álbum' : 'Capas desta música', ownOptions)
         + section('Fotos do artista', artistPhotos)
         + section('Outras capas do artista', discography);
@@ -386,7 +464,8 @@ async function download() {
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `scrobble-grid_${prefs.user}_${prefs.kind}_${prefs.period}_${prefs.n}x${prefs.n}.png`;
+    const slug = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    a.download = `scrobble-grid_${slug(dataUser())}_${prefs.kind}_${slug(dataPeriod())}_${prefs.n}x${prefs.n}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch {
@@ -404,5 +483,6 @@ function escapeHTML(s) {
 const escapeAttr = escapeHTML;
 
 // ---------- Início ----------
-if (prefs.user && prefs.key) load();
-else openSettings();
+readHashImport();
+updateSourceUI();
+load();

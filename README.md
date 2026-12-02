@@ -16,19 +16,24 @@ Gerador de collages com os álbuns, artistas e músicas mais ouvidos no Last.fm.
 
 ## Como usar
 
-1. Crie uma API key grátis em <https://www.last.fm/api/account/create>.
-2. Abra o site, informe seu usuário e a chave. Os dados ficam salvos só no seu navegador.
-3. Escolha o tipo, o período e o grid, clique em **Buscar no Last.fm** e depois em **Baixar PNG**.
+Desde 1º de dezembro de 2026 a API do Last.fm exige assinatura Pro para ler dados. Por isso o site importa direto das páginas públicas da sua biblioteca, sem chave:
 
-## APIs usadas
+1. Abra o site e clique em **Importar do Last.fm**.
+2. Arraste o botão **Scrobble Grid** para a barra de favoritos.
+3. Vá até o last.fm (de preferência no seu perfil) e clique no favorito.
+4. Escolha o período, por exemplo **Este ano**. Você volta para o site com álbuns, artistas e músicas carregados.
+5. Ajuste o grid, troque as imagens que quiser e clique em **Baixar PNG**.
+
+Os dados ficam salvos só no seu navegador. Se você tiver Last.fm Pro, dá para usar a API em **Modo API**, no canto superior.
+
+## Fontes de dados
 
 | Serviço | Para quê |
 | --- | --- |
-| [Last.fm API](https://www.last.fm/api) | Rankings (`user.getTopAlbums`, `user.getTopArtists`, `user.getTopTracks`) e capas de álbum |
-| [Deezer API](https://developers.deezer.com/api) | Fotos de artista e capas das músicas, via JSONP, sem chave |
+| Biblioteca pública do Last.fm | Rankings por período, scrobbles e capas (via favorito, sem API) |
+| [Last.fm API](https://www.last.fm/api) | Opcional, exige Pro |
+| [Deezer API](https://developers.deezer.com/api) | Opções extras de fotos de artista e capas, via JSONP, sem chave |
 | [wsrv.nl](https://wsrv.nl) | Proxy de imagem que recorta em quadrado e libera CORS para exportar o canvas |
-
-O Last.fm parou de fornecer fotos de artista em 2019, por isso as fotos vêm do Deezer.
 
 ## Rodar localmente
 

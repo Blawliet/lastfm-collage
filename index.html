@@ -22,6 +22,14 @@
   <div class="layout">
     <aside class="panel" aria-label="Opções da collage">
       <section>
+        <h2>Seus dados</h2>
+        <div class="source-card">
+          <p id="source-info">Nenhum dado importado ainda.</p>
+          <button type="button" class="secondary" id="open-import">Importar do Last.fm</button>
+        </div>
+      </section>
+
+      <section>
         <h2>O que mostrar</h2>
         <div class="segmented" role="radiogroup" id="kind">
           <button type="button" role="radio" data-value="albums">Álbuns</button>
@@ -30,7 +38,7 @@
         </div>
       </section>
 
-      <section>
+      <section id="period-section" hidden>
         <h2>Período</h2>
         <div class="chips" role="radiogroup" id="period">
           <button type="button" role="radio" data-value="7day">7 dias</button>
@@ -67,13 +75,13 @@
       </section>
 
       <div class="actions">
-        <button type="button" class="primary" id="fetch">Buscar no Last.fm</button>
-        <button type="button" class="secondary" id="download" disabled>Baixar PNG</button>
+        <button type="button" class="primary" id="download" disabled>Baixar PNG</button>
+        <button type="button" class="secondary" id="fetch" hidden>Buscar pela API</button>
       </div>
     </aside>
 
     <main class="stage">
-      <p class="status" id="status" role="status" aria-live="polite">Configure seu usuário e clique em <strong>Buscar no Last.fm</strong>.</p>
+      <p class="status" id="status" role="status" aria-live="polite">Clique em <strong>Importar do Last.fm</strong> para começar.</p>
       <div class="grid" id="collage" style="--n:5"></div>
       <p class="tip" id="tip" hidden>Clique numa capa para escolher outra imagem. Arraste para trocar de lugar.</p>
     </main>
@@ -81,21 +89,44 @@
 
   <dialog id="settings">
     <form method="dialog" class="sheet" id="settings-form">
-      <h2>Configurações</h2>
+      <h2>Modo API (opcional)</h2>
+      <p class="hint">Desde dezembro de 2026 a API do Last.fm só funciona com assinatura Pro. Sem ela, use <strong>Importar do Last.fm</strong>, que não precisa de nada disso. Deixe os campos vazios para desligar o modo API.</p>
       <label class="field">
         <span>Usuário do Last.fm</span>
-        <input id="cfg-user" name="user" autocomplete="username" required placeholder="seu_usuario">
+        <input id="cfg-user" name="user" autocomplete="username" placeholder="seu_usuario">
       </label>
       <label class="field">
-        <span>API key</span>
-        <input id="cfg-key" name="key" required placeholder="32 caracteres" spellcheck="false">
+        <span>API key (Pro)</span>
+        <input id="cfg-key" name="key" placeholder="32 caracteres" spellcheck="false">
       </label>
-      <p class="hint">Crie uma chave grátis em <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener">last.fm/api/account/create</a>. Ela fica salva só neste navegador.</p>
       <div class="actions row">
         <button value="cancel" class="secondary" formnovalidate>Cancelar</button>
         <button value="save" class="primary">Salvar</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="import">
+    <div class="sheet">
+      <h2>Importar do Last.fm</h2>
+      <p class="hint">Lê as páginas públicas da sua biblioteca, do mesmo jeito que você veria no site. Sem API key e sem Pro.</p>
+      <ol class="steps">
+        <li>Arraste este botão para a sua barra de favoritos:
+          <a id="bookmarklet" class="bookmarklet" href="#">Scrobble Grid ↗</a>
+          <span class="hint">Não aparece a barra? Ctrl+Shift+B (Cmd+Shift+B no Mac).</span>
+        </li>
+        <li>Abra o <a href="https://www.last.fm" target="_blank" rel="noopener">last.fm</a>, de preferência no seu perfil, e clique no favorito.</li>
+        <li>Escolha o período, por exemplo <strong>Este ano</strong>. Em alguns segundos você volta para cá com tudo carregado.</li>
+      </ol>
+      <details class="alt">
+        <summary>Não consegue usar favoritos?</summary>
+        <p class="hint">No computador: abra o last.fm, aperte F12, vá na aba <strong>Console</strong>, cole o código e aperte Enter. Se o Chrome pedir, digite <code>allow pasting</code> antes.</p>
+        <button type="button" class="secondary" id="copy-code">Copiar código</button>
+      </details>
+      <div class="actions row">
+        <button type="button" class="secondary" id="import-close">Fechar</button>
+      </div>
+    </div>
   </dialog>
 
   <dialog id="picker">

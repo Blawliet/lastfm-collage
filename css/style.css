@@ -197,3 +197,23 @@ dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(4px); }
   .actions > * { flex: 1; }
   .stage { order: -1; }
 }
+
+/* ---------- Importação ---------- */
+.source-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px; display: flex; flex-direction: column; gap: 12px;
+}
+.source-card p { margin: 0; }
+.source-card .hint { margin: 0; }
+.steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; }
+.steps li::marker { color: var(--accent); font-weight: 800; }
+.steps .hint { display: block; margin-top: 6px; }
+.bookmarklet {
+  display: inline-block; margin-top: 8px; padding: 8px 16px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 800; text-decoration: none; cursor: grab;
+}
+.alt { border-top: 1px solid var(--line); padding-top: 12px; }
+.alt summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+.alt[open] summary { margin-bottom: 8px; }
+code { background: var(--surface-2); padding: 1px 6px; border-radius: 6px; font-size: .92em; }
+[hidden] { display: none !important; }

@@ -113,12 +113,12 @@ export function searchTracks(artist, track, limit = 12) {
 
 // Imagem padrão de cada item.
 export async function defaultImage(item) {
+  if (item.lfmImage) return item.lfmImage;
   if (item.kind === 'artists') {
     const list = await searchArtists(item.name, 5);
     return bestArtist(list, item.name)?.url ?? null;
   }
   if (item.kind === 'albums') {
-    if (item.lfmImage) return item.lfmImage;
     const list = await searchAlbums(item.artist, item.name);
     return pickMatch(list, item.artist, item.name)?.url ?? null;
   }
